@@ -132,6 +132,24 @@ access level.
 { key: 'catalogue', label: t('nav.catalogue'), icon: 'shield', locked: true, tag: t('nav.adminTag') }
 ```
 
+**The bottom bar holds five places.** With more than five destinations its
+labels crowd, so give `labels.more` the words of a last place (e.g. "More"):
+the bar then keeps four destinations and the fifth place opens the menu, which
+lists every one in its groups. Mark the four with `bar: true` (at most four
+count, in menu order; with none marked it keeps the first four). Pass the
+shell `currentKey`, the key of the destination for the page shown, and the
+last place is marked current when that page is one the bar does not hold. The
+place is a button that announces it opens the menu. Without `labels.more`, or
+with five destinations or fewer, the bar draws every destination as before.
+
+```ts
+{ key: 'estimates', label: t('nav.estimates'), icon: 'doc', bar: true, linkProps: { to: { name: 'estimates' } } }
+```
+
+```vue
+<AppShell :groups="groups" :labels="labels" :current-key="String(route.name)" :link-component="RouterLink" />
+```
+
 **Anything specific to your product is a slot.** The brand mark, the sidebar
 footer and the top-bar actions are yours. `sidebar-extra` renders between the
 navigation and the footer for content that belongs above the signed-in block —
