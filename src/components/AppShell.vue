@@ -27,6 +27,12 @@ const props = withDefaults(
     linkComponent?: LinkComponent
     /** Class the link component applies to the active item. */
     activeClass?: string
+    /**
+     * The key of the destination for the page shown. The shell owns no router;
+     * it uses this only to mark the bottom bar's last place as current when
+     * that page is one the bar does not hold.
+     */
+    currentKey?: string
   }>(),
   { items: () => [], linkComponent: 'a', activeClass: 'bg-white/[0.07] !text-white' },
 )
@@ -40,6 +46,26 @@ const link = computed(() => toRaw(props.linkComponent))
 // destination in order, locked ones included — locked is never hidden.
 const flatItems = computed<NavItem[]>(() =>
   props.groups?.length ? props.groups.flatMap((group) => group.items) : props.items,
+)
+
+// A phone's bar holds five places. With more destinations, and words for the
+// last place, it keeps four (the marked ones, else the first) and the last
+// place opens the menu, where every destination is.
+const BAR_PLACES = 5
+const barItems = computed<NavItem[]>(() => {
+  const all = flatItems.value
+  if (!props.labels.more || all.length <= BAR_PLACES) return all
+  const marked = all.filter((item) => item.bar)
+
+  return (marked.length > 0 ? marked : all).slice(0, BAR_PLACES - 1)
+})
+const barHasMore = computed(() => barItems.value.length < flatItems.value.length)
+const moreIsCurrent = computed(
+  () =>
+    barHasMore.value &&
+    !!props.currentKey &&
+    flatItems.value.some((item) => item.key === props.currentKey) &&
+    !barItems.value.some((item) => item.key === props.currentKey),
 )
 
 const drawerOpen = ref(false)
@@ -129,7 +155,7 @@ function onNavigate(item: NavItem): void {
       class="fixed inset-x-0 bottom-0 z-30 flex border-t border-console-line bg-console pb-[env(safe-area-inset-bottom)] lg:hidden"
       :aria-label="labels.primaryNav"
     >
-      <template v-for="item in flatItems" :key="item.key">
+      <template v-for="item in barItems" :key="item.key">
         <a
           v-if="item.locked"
           aria-disabled="true"
@@ -151,6 +177,22 @@ function onNavigate(item: NavItem): void {
           {{ item.label }}
         </component>
       </template>
+      <button
+        v-if="barHasMore"
+        type="button"
+        data-testid="bottom-more"
+        aria-haspopup="dialog"
+        :aria-expanded="drawerOpen ? 'true' : 'false'"
+        :aria-current="moreIsCurrent ? 'page' : undefined"
+        class="flex flex-1 flex-col items-center gap-1 py-2.5 text-[10px] font-medium text-console-muted focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-console-focus"
+        :class="moreIsCurrent ? '!text-white' : ''"
+        @click="openDrawer"
+      >
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+          <path d="M4 6h16M4 12h16M4 18h16" stroke-linecap="round" />
+        </svg>
+        {{ labels.more }}
+      </button>
     </nav>
 
     <MobileDrawer

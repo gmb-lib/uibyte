@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest'
-import { mount, RouterLinkStub } from '@vue/test-utils'
+import { afterEach, describe, it, expect, vi } from 'vitest'
+import { flushPromises, mount, RouterLinkStub, type VueWrapper } from '@vue/test-utils'
 import AppShell from './AppShell.vue'
 import type { NavGroup, NavItem, ShellLabels } from './types'
 
@@ -154,5 +154,114 @@ describe('AppShell locked items', () => {
       await el.trigger('click')
     }
     expect(w.emitted('navigate')).toBeUndefined()
+  })
+})
+
+// More entries than the phone bar can hold: the bar keeps four and a fifth place
+// that opens the menu. The host opts in by giving the place its words.
+describe('AppShell phone bar with more destinations than it holds', () => {
+  const nine: NavItem[] = Array.from({ length: 9 }, (_, i) => ({
+    key: `k${i + 1}`,
+    label: `Place ${i + 1}`,
+    icon: 'doc' as const,
+    linkProps: { to: { name: `k${i + 1}` } },
+  }))
+  const inTwoGroups = (list: NavItem[]): NavGroup[] => [
+    { key: 'a', label: 'First', items: list.slice(0, 5) },
+    { key: 'b', label: 'Second', items: list.slice(5) },
+  ]
+  const moreLabels: ShellLabels = { ...labels, more: 'More', locked: 'not available' }
+  const marked = (list: NavItem[], keys: string[]) => list.map((i) => (keys.includes(i.key) ? { ...i, bar: true } : i))
+
+  const mountBar = (props: Record<string, unknown>) =>
+    mount(AppShell, {
+      props: { labels: moreLabels, linkComponent: RouterLinkStub, ...props },
+      attachTo: document.body,
+    })
+  const bar = (w: VueWrapper) => w.get('[data-testid="bottom-nav"]')
+  const places = (w: VueWrapper) => bar(w).findAll(':scope > *').map((e) => e.text())
+  const more = (w: VueWrapper) => bar(w).find('[data-testid="bottom-more"]')
+
+  afterEach(() => {
+    document.body.innerHTML = ''
+  })
+
+  it('keeps the four marked destinations, in menu order, and a fifth place for the rest', () => {
+    const w = mountBar({ groups: inTwoGroups(marked(nine, ['k9', 'k2', 'k7', 'k4'])) })
+    expect(places(w)).toEqual(['Place 2', 'Place 4', 'Place 7', 'Place 9', 'More'])
+  })
+
+  it('keeps the first four when none is marked', () => {
+    const w = mountBar({ groups: inTwoGroups(nine) })
+    expect(places(w)).toEqual(['Place 1', 'Place 2', 'Place 3', 'Place 4', 'More'])
+  })
+
+  it('holds five destinations as they are, with no fifth place', () => {
+    const w = mountBar({ items: nine.slice(0, 5) })
+    expect(places(w)).toEqual(['Place 1', 'Place 2', 'Place 3', 'Place 4', 'Place 5'])
+    expect(more(w).exists()).toBe(false)
+  })
+
+  it('takes the fifth place from six destinations on', () => {
+    const w = mountBar({ items: nine.slice(0, 6) })
+    expect(places(w)).toEqual(['Place 1', 'Place 2', 'Place 3', 'Place 4', 'More'])
+  })
+
+  it('draws every destination, as before, when the host gives the place no words', () => {
+    const w = mountBar({ groups: inTwoGroups(nine), labels })
+    expect(places(w)).toEqual(nine.map((i) => i.label))
+    expect(more(w).exists()).toBe(false)
+  })
+
+  it('keeps only the first four of more than four marked', () => {
+    const w = mountBar({ items: marked(nine, ['k1', 'k3', 'k5', 'k6', 'k8', 'k9']) })
+    expect(places(w)).toEqual(['Place 1', 'Place 3', 'Place 5', 'Place 6', 'More'])
+  })
+
+  it('opens the menu with every destination from the fifth place, a keyboard button that says so', async () => {
+    const w = mountBar({ groups: inTwoGroups(nine) })
+    const button = more(w)
+    expect(button.element.tagName).toBe('BUTTON')
+    expect(button.attributes('type')).toBe('button')
+    expect(button.attributes('aria-haspopup')).toBe('dialog')
+    expect(button.attributes('aria-expanded')).toBe('false')
+    expect(button.classes()).toContain('focus-visible:outline')
+
+    await button.trigger('click')
+    await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).not.toBeNull(), { timeout: 5000 })
+    await flushPromises()
+    const menu = document.querySelector('[role="dialog"]') as HTMLElement
+    for (const item of nine) expect(menu.textContent).toContain(item.label)
+    expect(more(w).attributes('aria-expanded')).toBe('true')
+  })
+
+  it('stands for the page shown when that page is one the bar does not hold', () => {
+    const w = mountBar({ groups: inTwoGroups(nine), currentKey: 'k6' })
+    expect(more(w).attributes('aria-current')).toBe('page')
+    expect(more(w).classes()).toContain('!text-white')
+  })
+
+  it('does not stand for a page the bar holds, nor for none', () => {
+    for (const currentKey of ['k2', undefined, 'not-a-key']) {
+      const w = mountBar({ groups: inTwoGroups(nine), currentKey })
+      expect(more(w).attributes('aria-current'), String(currentKey)).toBeUndefined()
+      expect(more(w).classes(), String(currentKey)).not.toContain('!text-white')
+      w.unmount()
+    }
+  })
+
+  it('shows a locked destination locked wherever it lands, never hidden', async () => {
+    const withLocked = nine.map((i) => (i.key === 'k2' || i.key === 'k8' ? { ...i, locked: true } : i))
+    const w = mountBar({ items: marked(withLocked, ['k1', 'k2', 'k3', 'k4']) })
+    const lockedInBar = bar(w).findAll('a[aria-disabled="true"]')
+    expect(lockedInBar).toHaveLength(1)
+    expect(lockedInBar[0].text()).toContain('Place 2')
+    expect(lockedInBar[0].text()).toContain('not available')
+
+    await more(w).trigger('click')
+    await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).not.toBeNull(), { timeout: 5000 })
+    await flushPromises()
+    const lockedInMenu = [...document.querySelectorAll('[role="dialog"] a[aria-disabled="true"]')].map((e) => e.textContent ?? '')
+    expect(lockedInMenu.some((t) => t.includes('Place 8'))).toBe(true)
   })
 })

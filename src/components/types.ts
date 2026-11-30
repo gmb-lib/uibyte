@@ -92,6 +92,12 @@ export interface NavItem {
    * availability note. Already translated.
    */
   tag?: string
+  /**
+   * Kept in the phone's bottom bar when the bar cannot hold every destination
+   * (see `ShellLabels.more`). At most four count, in menu order; with none
+   * marked, the bar keeps the first four.
+   */
+  bar?: boolean
 }
 
 /** A labelled group of navigation destinations. */
@@ -150,6 +156,12 @@ export interface ShellLabels {
    * (e.g. "not available"). Optional but recommended when any item is locked.
    */
   locked?: string
+  /**
+   * The words of the bottom bar's last place when there are more than five
+   * destinations: the bar keeps four and this place opens the menu with every
+   * one. Without it the bar draws every destination, however many.
+   */
+  more?: string
 }
 
 /**

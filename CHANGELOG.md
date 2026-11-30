@@ -7,6 +7,18 @@ on it.
 This package ships **source**, compiled by the host, so every entry below is a change to what your
 build compiles. Nothing here deploys and nothing holds state.
 
+## v0.24.0
+
+The shell's phone bar holds at most five places. With more than five destinations their labels crowded and ran into
+each other; now, when you give `ShellLabels.more` (the words of the last place, e.g. "More"), the bar keeps four
+destinations and a fifth place that opens the menu, which lists every destination in its groups, locked ones shown
+locked. `NavItem.bar` marks the four kept (at most four count, in menu order; with none marked, the first four).
+`AppShell`'s new `currentKey` prop, the key of the destination for the page shown, marks the last place current
+(`aria-current="page"`, drawn as the current tab) when that page is one the bar does not hold; the shell owns no
+router, so without it the place is never marked. The place is a button (`aria-haspopup="dialog"`, `aria-expanded`)
+with the menu button's three-line glyph and the bar's focus ring. Additive: without `labels.more`, or with five
+destinations or fewer, the bar draws every destination as before, so nothing changes until you opt in.
+
 ## v0.23.0
 
 New part: `SuggestField`, a text box whose typed text is its value and which proposes matches you give it. `v-model`
