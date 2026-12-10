@@ -7,6 +7,23 @@ on it.
 This package ships **source**, compiled by the host, so every entry below is a change to what your
 build compiles. Nothing here deploys and nothing holds state.
 
+## v0.24.1
+
+Fixes the shell's phone and tablet tab bar covering the end of a page. From the `sm` breakpoint (640px) up to `lg`
+(1024px) the page kept only 32px below its content, while the fixed tab bar is about 60px high plus the device's safe
+area, so the bar hid the last ~28px of every page: a button at the very end of a page was partly under the bar, and a
+press on its lower part landed on a tab. The page's bottom padding is now the tab bar's height plus 36px at every width under `lg`
+(96px where the device has no safe area, exactly what a phone had before; the safe area is added where there is one);
+the `lg` values and the top spacing are unchanged.
+
+New: the shell publishes the tab bar's height as the CSS custom property `--shell-bottom-bar`, set on the shell's root.
+Under `lg` it is the bar's full height including the safe area below it; from `lg` up it is `0px`. The bar is now drawn
+at exactly that height (its label line height is fixed to the 15px it already had by default), so the property and the
+bar cannot drift. A page keeps a bar of its own in view above the tab bar with `bottom: var(--shell-bottom-bar, 0px)`
+on a `position: sticky` (or `fixed`) element; the fallback makes the same rule safe in a host still on an older
+release. Before this, a sticky bottom bar sat behind the tab bar at every width under `lg`. Nothing else changes: no
+prop, slot or label is added or removed.
+
 ## v0.24.0
 
 The shell's phone bar holds at most five places. With more than five destinations their labels crowded and ran into

@@ -150,6 +150,26 @@ with five destinations or fewer, the bar draws every destination as before.
 <AppShell :groups="groups" :labels="labels" :current-key="String(route.name)" :link-component="RouterLink" />
 ```
 
+**The bottom bar's height is a property, for pages that keep a bar in view.**
+Below the `lg` breakpoint the shell fixes the tab bar to the bottom of the window,
+and the page always ends clear of it, at every width below `lg` and not only on a
+phone: its bottom padding is the bar's height plus 36px, so it follows the safe
+area where there is one. The shell publishes the bar's full height, including the safe area under
+it, as the custom property `--shell-bottom-bar` on its root, and sets it to `0px`
+from `lg` up, where there is no bar. The bar is drawn at exactly that height, so
+the property and the bar cannot disagree. A bar of your own that stays in view at
+the bottom of a page (a row of save buttons, say) sits above the tab bar with:
+
+```css
+.page-actions {
+  position: sticky;
+  bottom: var(--shell-bottom-bar, 0px);
+}
+```
+
+The `0px` fallback makes the same rule safe in a host that is on an older release
+of the package, or outside the shell: there is no tab bar to clear.
+
 **Anything specific to your product is a slot.** The brand mark, the sidebar
 footer and the top-bar actions are yours. `sidebar-extra` renders between the
 navigation and the footer for content that belongs above the signed-in block —
