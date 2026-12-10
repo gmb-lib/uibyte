@@ -98,6 +98,50 @@ describe('AppShell', () => {
   })
 })
 
+// The room a page keeps clear of the fixed tab bar. jsdom does not lay out and
+// loads no stylesheet, so these tests pin the rules the layout depends on (the
+// class lists and the property's definition), not the pixels they produce; the
+// pixels are read in a browser.
+describe('AppShell bottom room', () => {
+  const root = () => mountShell().element as HTMLElement
+  const rootClasses = () => Array.from(root().classList)
+  const mainClasses = () => mountShell().get('main').classes()
+  const barClasses = () => mountShell().get('[data-testid="bottom-nav"]').classes()
+
+  it('keeps the page clear of the tab bar from sm up to lg, not only on a phone', () => {
+    const main = mainClasses()
+    // The bottom value is its own rule at each width, so no shorthand for both
+    // sides (`py-*`) can replace it between sm and lg. It follows the bar's real
+    // height: 96px where there is no safe area, more where there is one.
+    expect(main).toContain('pb-[calc(var(--shell-bottom-bar)_+_36px)]')
+    expect(main).toContain('sm:pb-[calc(var(--shell-bottom-bar)_+_36px)]')
+    expect(main).not.toContain('pb-24')
+    expect(main).not.toContain('sm:pb-24')
+    expect(main).not.toContain('sm:py-8')
+    expect(main.filter((c) => /^(sm:)?py-/.test(c))).toEqual([])
+  })
+
+  it('leaves the top and the lg values as they were', () => {
+    const main = mainClasses()
+    for (const c of ['pt-6', 'sm:pt-8', 'lg:pt-[34px]', 'lg:pb-[60px]', 'px-4', 'sm:px-8', 'lg:px-9']) {
+      expect(main, c).toContain(c)
+    }
+  })
+
+  it('sets --shell-bottom-bar on its root: the bar and the safe area below lg, 0px from lg', () => {
+    const classes = rootClasses()
+    expect(classes).toContain('[--shell-bottom-bar:calc(60px_+_env(safe-area-inset-bottom,0px))]')
+    expect(classes).toContain('lg:[--shell-bottom-bar:0px]')
+  })
+
+  it('draws the tab bar at the height it publishes, and only below lg', () => {
+    const bar = barClasses()
+    expect(bar).toContain('h-[var(--shell-bottom-bar)]')
+    expect(bar).toContain('pb-[env(safe-area-inset-bottom)]')
+    expect(bar).toContain('lg:hidden')
+  })
+})
+
 describe('AppShell grouped navigation', () => {
   const groups: NavGroup[] = [
     { key: 'work', label: 'Work', items: [items[0], items[1]] },
