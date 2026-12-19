@@ -54,6 +54,7 @@ const sidebarBefore = `<aside class="sticky top-0 hidden h-screen w-[250px] shri
           <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
         </svg><span class="min-w-0 flex-1 truncate">Home</span>
         <!--v-if-->
+        <!--v-if-->
       </a>
       <!-- A placeholder link: no href, so it navigates nowhere and stays
                out of the tab order, while assistive technology still reads it
@@ -61,6 +62,7 @@ const sidebarBefore = `<aside class="sticky top-0 hidden h-screen w-[250px] shri
           <path d="M14 3v5h5" stroke-linejoin="round"></path>
           <path d="M7 3h7l5 5v13H5V5a2 2 0 0 1 2-2z" stroke-linejoin="round"></path>
         </svg><span class="min-w-0 flex-1 truncate">Files</span>
+        <!--v-if-->
         <!--v-if-->
       </a>
     </nav>
