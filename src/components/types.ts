@@ -103,6 +103,11 @@ export interface NavItem {
    * `label`. Absent, the bar shows `label`.
    */
   barLabel?: string
+  /**
+   * Draws a small dot after the name, for something there the person has not seen. The host says
+   * when; give `ShellLabels.dot` too, so that a reader hears it. A locked item draws none.
+   */
+  dot?: boolean
 }
 
 /** A labelled group of navigation destinations. */
@@ -112,6 +117,12 @@ export interface NavGroup {
   /** The visible group label, drawn as a small uppercase eyebrow. Already translated. */
   label: string
   items: NavItem[]
+  /**
+   * Stands at the bottom of the menu, above the sidebar footer, instead of in the navigation
+   * above: its entries drawn by name only, and none of them in the phone's bottom bar unless
+   * marked `bar`.
+   */
+  pinned?: boolean
 }
 
 /** A link component, or the name of an intrinsic element. Defaults to `a`. */
@@ -161,6 +172,11 @@ export interface ShellLabels {
    * (e.g. "not available"). Optional but recommended when any item is locked.
    */
   locked?: string
+  /**
+   * Announced after the name of an item that carries a dot (e.g. "unread"). Optional, but give it
+   * whenever any item has `dot`: without it the mark is for the eye only.
+   */
+  dot?: string
   /**
    * The words of the bottom bar's last place when there are more than five
    * destinations: the bar keeps four and this place opens the menu with every

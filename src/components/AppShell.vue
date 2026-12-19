@@ -42,24 +42,37 @@ const emit = defineEmits<{ navigate: [item: NavItem] }>()
 // Unwrapped before it is rendered — see SidebarContent for why.
 const link = computed(() => toRaw(props.linkComponent))
 
-// The bottom tab bar has no room for group structure; it gets every
-// destination in order, locked ones included — locked is never hidden.
-const flatItems = computed<NavItem[]>(() =>
-  props.groups?.length ? props.groups.flatMap((group) => group.items) : props.items,
-)
+// Every destination in the order the menu shows them: the pinned groups stand at its bottom.
+const flatItems = computed<NavItem[]>(() => {
+  const groups = props.groups
+  if (!groups?.length) return props.items
+
+  return [...groups.filter((g) => !g.pinned), ...groups.filter((g) => g.pinned)].flatMap((g) => g.items)
+})
+// The bottom tab bar has no room for group structure; it gets every destination in order, locked
+// ones included — locked is never hidden. A pinned group is a corner of the menu, so its entries
+// have no place in the bar unless one is marked for it.
+const barCandidates = computed<NavItem[]>(() => {
+  const groups = props.groups
+  if (!groups?.length) return props.items
+  const aside = new Set(groups.filter((g) => g.pinned).flatMap((g) => g.items.filter((item) => !item.bar)))
+
+  return flatItems.value.filter((item) => !aside.has(item))
+})
 
 // A phone's bar holds five places. With more destinations, and words for the
 // last place, it keeps four (the marked ones, else the first) and the last
 // place opens the menu, where every destination is.
 const BAR_PLACES = 5
 const barItems = computed<NavItem[]>(() => {
-  const all = flatItems.value
+  const all = barCandidates.value
   if (!props.labels.more || all.length <= BAR_PLACES) return all
   const marked = all.filter((item) => item.bar)
 
   return (marked.length > 0 ? marked : all).slice(0, BAR_PLACES - 1)
 })
-const barHasMore = computed(() => barItems.value.length < flatItems.value.length)
+// The last place stands for what the bar could not hold, not for a pinned entry it never takes.
+const barHasMore = computed(() => barItems.value.length < barCandidates.value.length)
 const moreIsCurrent = computed(
   () =>
     barHasMore.value &&
@@ -112,6 +125,7 @@ function onNavigate(item: NavItem): void {
         :nav-label="labels.primaryNav"
         :section-label="labels.section"
         :locked-label="labels.locked"
+        :dot-label="labels.dot"
         @navigate="onNavigate"
       >
         <template #brand><slot name="brand" /></template>
@@ -169,19 +183,24 @@ function onNavigate(item: NavItem): void {
           class="flex min-w-0 flex-1 cursor-not-allowed flex-col items-center gap-1 py-2.5 text-[10px] leading-[15px] font-medium text-console-muted opacity-55"
         >
           <NavIcon :name="item.icon" :size="20" class="shrink-0" />
-          <span class="w-full truncate px-0.5 text-center">{{ item.barLabel ?? item.label }}</span>
+          <span class="w-full truncate text-center">{{ item.barLabel ?? item.label }}</span>
           <span v-if="labels.locked" class="sr-only">{{ labels.locked }}</span>
         </a>
         <component
           :is="link"
           v-else
           v-bind="item.linkProps"
-          class="flex min-w-0 flex-1 flex-col items-center gap-1 py-2.5 text-[10px] leading-[15px] font-medium text-console-muted focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-console-focus"
+          class="relative flex min-w-0 flex-1 flex-col items-center gap-1 py-2.5 text-[10px] leading-[15px] font-medium text-console-muted focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-console-focus"
           active-class="!text-white"
           @click="emit('navigate', item)"
         >
           <NavIcon :name="item.icon" :size="20" class="shrink-0" />
-          <span class="w-full truncate px-0.5 text-center">{{ item.barLabel ?? item.label }}</span>
+          <span class="w-full truncate text-center">{{ item.barLabel ?? item.label }}</span>
+          <!-- At the glyph's upper right, outside the line of the label. -->
+          <template v-if="item.dot">
+            <span data-nav-dot aria-hidden="true" class="absolute left-1/2 top-2 ml-1.5 h-2 w-2 rounded-full bg-status-late"></span>
+            <span v-if="labels.dot" class="sr-only">{{ labels.dot }}</span>
+          </template>
         </component>
       </template>
       <button
@@ -198,7 +217,7 @@ function onNavigate(item: NavItem): void {
         <svg class="shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
           <path d="M4 6h16M4 12h16M4 18h16" stroke-linecap="round" />
         </svg>
-        <span class="w-full truncate px-0.5 text-center">{{ labels.more }}</span>
+        <span class="w-full truncate text-center">{{ labels.more }}</span>
       </button>
     </nav>
 
@@ -218,6 +237,7 @@ function onNavigate(item: NavItem): void {
         :nav-label="labels.primaryNav"
         :section-label="labels.section"
         :locked-label="labels.locked"
+        :dot-label="labels.dot"
         @navigate="onNavigate"
       >
         <template v-if="$slots['sidebar-top']" #top>

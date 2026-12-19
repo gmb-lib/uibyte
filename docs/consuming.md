@@ -170,6 +170,39 @@ the bottom of a page (a row of save buttons, say) sits above the tab bar with:
 The `0px` fallback makes the same rule safe in a host that is on an older release
 of the package, or outside the shell: there is no tab bar to clear.
 
+**A group can be pinned to the bottom of the menu.** `pinned: true` on a `NavGroup` takes it out of
+the navigation above and draws it at the bottom of the side menu, over your `sidebar-footer`, on a
+wide screen and in the drawer: a small corner for help or what is new. Where it stands in `groups`
+does not matter; pinned groups keep their order among themselves. Its items behave like any other
+(a press closes the drawer and emits `navigate`; `linkProps`, `locked`, `tag` and `dot` work) and
+are drawn by name only, without their glyph. None of them takes a place in the phone's bottom bar
+unless marked `bar: true`, when `icon` is drawn there; an unmarked one does not by itself bring up
+the bar's last place, and where that place is shown, `currentKey` of a pinned item marks it. Each
+pinned group is a navigation landmark named by its label (by `labels.primaryNav` without one) and
+carries `data-nav-group` with the group's `key`. Pinning applies to `groups`, not to flat `items`.
+
+**An item can carry an unread dot.** `dot: true` draws a small mark after its name in the menu, and at
+its glyph in the bottom bar; you decide when, the shell remembers nothing. Give `labels.dot` the words
+for it (e.g. "unread"), which assistive technology reads after the name: without them the mark is for
+the eye only. A locked item draws no dot, and the bar's last place does not gather the dots of the
+items behind it. The mark carries `data-nav-dot`.
+
+```ts
+const groups: NavGroup[] = [
+  { key: 'work', label: t('nav.work'), items: workItems },
+  {
+    key: 'help',
+    label: t('nav.help'),
+    pinned: true,
+    items: [
+      { key: 'guide', label: t('nav.guide'), icon: 'doc', linkProps: { to: { name: 'guide' } } },
+      { key: 'news', label: t('nav.news'), icon: 'clock', linkProps: { to: { name: 'news' } }, dot: unread.value },
+    ],
+  },
+]
+const labels: ShellLabels = { ...shellWords, dot: t('nav.unread') }
+```
+
 **Anything specific to your product is a slot.** The brand mark, the sidebar
 footer and the top-bar actions are yours. `sidebar-extra` renders between the
 navigation and the footer for content that belongs above the signed-in block —
@@ -1210,11 +1243,17 @@ second press and on a press outside it. The pressable button is 24 x 24 px aroun
 
 It is a disclosure rather than a tooltip, because the text is long enough to read slowly and opens on
 a press: the button carries `aria-expanded` and `aria-controls`, and the panel stays in the page,
-hidden while closed. The panel is at most 440 px wide and never wider than the window less a margin,
-and slides sideways to stay inside the window near either edge. It opens under the button; when
-that would run its bottom past the window's bottom edge (less a margin) and there is more room above the
-button than below, it opens above instead, with the same small gap, so a button near the foot of the
-window, over a fixed bottom bar, still shows all of the text.
+right after the button, hidden while closed. The panel is at most 440 px wide and never wider than the
+window less a margin, and moves sideways to stay inside the window near either edge. It opens under the
+button; when that would run its bottom past the window's bottom edge (less a margin) and there is more
+room above the button than below, it opens above instead, with the same small gap, so a button near the
+foot of the window, over a fixed bottom bar, still shows all of the text.
+
+While open it is in the browser's top layer (`popover="manual"`), so put it where you need it: a table
+that scrolls sideways, a card that hides its overflow or a dialog does not cut it. It is placed against
+the window from the button's position and follows the button when anything around it scrolls or the
+window changes size. The top layer needs Chrome 114, Firefox 125 or Safari 17; in an older browser the
+panel is still fixed to the window, and a transformed ancestor would displace it.
 
 ```vue
 <div class="flex items-center gap-2">

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, toRaw } from 'vue'
-import NavIcon from './NavIcon.vue'
+import NavEntry from './NavEntry.vue'
 import type { LinkComponent, NavGroup, NavItem } from './types'
 
 // The inside of the sidebar: an optional brand row, the primary navigation —
@@ -21,6 +21,10 @@ import type { LinkComponent, NavGroup, NavItem } from './types'
 // between the navigation and the footer, and `top` for a line that belongs
 // directly under the brand and above the navigation — where the person is, say.
 // Nothing is drawn around `top`: the frame that passes it also gives it its room.
+//
+// A group marked `pinned` leaves the navigation above and stands at the bottom, over the footer:
+// a small corner of its own (help, what is new), each group a landmark named by its label, its
+// entries drawn by name only.
 const props = withDefaults(
   defineProps<{
     /** Flat navigation. Ignored when `groups` is supplied. */
@@ -37,6 +41,8 @@ const props = withDefaults(
     navLabel: string
     /** Announced after a locked item's name, for assistive technology. */
     lockedLabel?: string
+    /** Announced after the name of an item that carries a dot. */
+    dotLabel?: string
     /** Drop the brand row when the wrapper draws its own. */
     hideBrand?: boolean
   }>(),
@@ -61,6 +67,8 @@ const sections = computed<NavGroup[]>(() =>
     ? props.groups
     : [{ key: 'nav', label: props.sectionLabel ?? '', items: props.items }],
 )
+const scrolling = computed(() => sections.value.filter((group) => !group.pinned))
+const pinned = computed(() => sections.value.filter((group) => group.pinned))
 </script>
 
 <template>
@@ -71,8 +79,8 @@ const sections = computed<NavGroup[]>(() =>
 
     <slot name="top" />
 
-    <nav class="flex flex-col gap-[3px]" :aria-label="navLabel">
-      <template v-for="(group, groupIndex) in sections" :key="group.key">
+    <nav v-if="scrolling.length" class="flex flex-col gap-[3px]" :aria-label="navLabel">
+      <template v-for="(group, groupIndex) in scrolling" :key="group.key">
         <p
           v-if="group.label"
           class="pb-2 font-mono text-[10px] font-medium uppercase leading-none tracking-[0.12em] text-muted-strong"
@@ -81,51 +89,47 @@ const sections = computed<NavGroup[]>(() =>
           {{ group.label }}
         </p>
 
-        <template v-for="item in group.items" :key="item.key">
-          <!-- A placeholder link: no href, so it navigates nowhere and stays
-               out of the tab order, while assistive technology still reads it
-               and hears it is unavailable. -->
-          <a
-            v-if="item.locked"
-            aria-disabled="true"
-            class="flex cursor-not-allowed items-center gap-[11px] rounded-[9px] px-3 py-2.5 text-sm font-medium text-console-muted opacity-55"
-          >
-            <NavIcon :name="item.icon" />
-            <span class="min-w-0 flex-1 truncate">{{ item.label }}</span>
-            <span
-              v-if="item.tag"
-              class="rounded-[5px] bg-white/[0.08] px-1.5 py-0.5 font-mono text-[9.5px] font-medium uppercase leading-none tracking-[0.08em]"
-            >
-              {{ item.tag }}
-            </span>
-            <NavIcon name="lock" :size="13" class="shrink-0" />
-            <span v-if="lockedLabel" class="sr-only">{{ lockedLabel }}</span>
-          </a>
-
-          <component
-            :is="link"
-            v-else
-            v-bind="item.linkProps"
-            class="flex items-center gap-[11px] rounded-[9px] px-3 py-2.5 text-sm font-medium text-console-muted hover:bg-white/[0.07] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-console-focus"
-            :active-class="activeClass"
-            @click="emit('navigate', item)"
-          >
-            <NavIcon :name="item.icon" />
-            <span class="min-w-0 flex-1 truncate">{{ item.label }}</span>
-            <span
-              v-if="item.tag"
-              class="rounded-[5px] bg-white/[0.08] px-1.5 py-0.5 font-mono text-[9.5px] font-medium uppercase leading-none tracking-[0.08em]"
-            >
-              {{ item.tag }}
-            </span>
-          </component>
-        </template>
+        <NavEntry
+          v-for="item in group.items"
+          :key="item.key"
+          :item="item"
+          :link-component="link"
+          :active-class="activeClass"
+          :locked-label="lockedLabel"
+          :dot-label="dotLabel"
+          @navigate="(entry) => emit('navigate', entry)"
+        />
       </template>
     </nav>
 
     <slot name="extra" />
 
     <div class="mt-auto flex flex-col gap-3 pt-5">
+      <nav
+        v-for="group in pinned"
+        :key="group.key"
+        :data-nav-group="group.key"
+        class="flex flex-col gap-[3px]"
+        :aria-label="group.label || navLabel"
+      >
+        <p
+          v-if="group.label"
+          class="pb-1.5 font-mono text-[10px] font-medium uppercase leading-none tracking-[0.12em] text-muted-strong"
+        >
+          {{ group.label }}
+        </p>
+        <NavEntry
+          v-for="item in group.items"
+          :key="item.key"
+          plain
+          :item="item"
+          :link-component="link"
+          :active-class="activeClass"
+          :locked-label="lockedLabel"
+          :dot-label="dotLabel"
+          @navigate="(entry) => emit('navigate', entry)"
+        />
+      </nav>
       <slot name="footer" />
     </div>
   </div>

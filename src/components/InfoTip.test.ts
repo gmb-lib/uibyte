@@ -157,17 +157,23 @@ describe('InfoTip', () => {
   })
 
   describe('placement', () => {
-    // jsdom draws nothing, so the window and the boxes are stated here: a 900 px high window, the button
-    // at the given top, and a panel as tall as given, drawn below the button as it starts.
-    function place(buttonTop: number, panelHeight: number) {
+    // jsdom draws nothing, so the window and the boxes are stated here: a window 390 px wide and 900 px
+    // high, the component's box where the button is, and a panel of the given size.
+    let box = { top: 100, left: 20 }
+    let panelHeight = 200
+    let panelWidth = 180
+    function draw(at: Partial<typeof box> = {}, height = 200, width = 180) {
+      box = { top: 100, left: 20, ...at }
+      panelHeight = height
+      panelWidth = width
       vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(900)
       vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(390)
       vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
-        const box = (top: number, height: number) =>
-          ({ top, bottom: top + height, left: 20, right: 200, width: 180, height, x: 20, y: top }) as DOMRect
-        if (this.tagName === 'BUTTON') return box(buttonTop, 24)
-        if (this.id.endsWith('-panel')) return box(buttonTop + 24, panelHeight)
-        return box(0, 0)
+        const rect = (top: number, left: number, w: number, h: number) =>
+          ({ top, bottom: top + h, left, right: left + w, width: w, height: h, x: left, y: top }) as DOMRect
+        if (this.id.endsWith('-panel')) return rect(0, 0, panelWidth, panelHeight)
+        if (this.querySelector('button')) return rect(box.top, box.left, 18, 18)
+        return rect(0, 0, 0, 0)
       })
     }
     const opened = async (w: ReturnType<typeof make>) => {
@@ -175,33 +181,126 @@ describe('InfoTip', () => {
       await w.vm.$nextTick()
       await w.vm.$nextTick()
     }
-    const isAbove = (w: ReturnType<typeof make>) => panelOf(w).classList.contains('bottom-full')
+    const at = (w: ReturnType<typeof make>) => ({ top: panelOf(w).style.top, left: panelOf(w).style.left })
+    const isAbove = (w: ReturnType<typeof make>) => panelOf(w).classList.contains('pb-1.5')
 
     afterEach(() => {
       vi.restoreAllMocks()
     })
 
-    it('opens below the button when there is room', async () => {
-      place(100, 200)
+    it('is placed against the window, so a box that scrolls or hides its overflow does not cut it', async () => {
+      draw()
       const w = make()
       await opened(w)
+      expect(panelOf(w).classList.contains('fixed')).toBe(true)
+      expect(panelOf(w).classList.contains('absolute')).toBe(false)
+    })
+
+    it('opens below the button, lined up with it, when there is room', async () => {
+      draw({ top: 100, left: 20 })
+      const w = make()
+      await opened(w)
+      expect(at(w)).toEqual({ top: '118px', left: '20px' })
       expect(isAbove(w)).toBe(false)
-      expect(panelOf(w).classList.contains('top-full')).toBe(true)
+    })
+
+    it('stays inside the window beside either edge', async () => {
+      draw({ left: 360 })
+      const right = make()
+      await opened(right)
+      expect(panelOf(right).style.left).toBe('202px')
+      right.unmount()
+
+      draw({ left: -30 })
+      const left = make()
+      await opened(left)
+      expect(panelOf(left).style.left).toBe('8px')
     })
 
     it('opens above, keeping its gap, when it would pass the bottom and there is more room above', async () => {
-      place(780, 200)
+      draw({ top: 780 })
       const w = make()
       await opened(w)
       expect(isAbove(w)).toBe(true)
-      expect(panelOf(w).classList.contains('pb-1.5')).toBe(true)
+      expect(panelOf(w).style.top).toBe('580px')
     })
 
     it('stays below when it would pass the bottom but there is even less room above', async () => {
-      place(300, 700)
+      draw({ top: 300 }, 700)
       const w = make()
       await opened(w)
       expect(isAbove(w)).toBe(false)
+      expect(panelOf(w).style.top).toBe('318px')
+    })
+
+    it('follows the button when anything around it scrolls, and when the window changes size', async () => {
+      draw({ top: 100, left: 200 })
+      const scroller = document.createElement('div')
+      document.body.appendChild(scroller)
+      const w = mount(InfoTip, { props: { label: 'About this setting' }, slots: { default: TEXT }, attachTo: scroller })
+      await opened(w)
+      expect(at(w)).toEqual({ top: '118px', left: '200px' })
+
+      box = { top: 60, left: 40 }
+      scroller.dispatchEvent(new Event('scroll'))
+      await w.vm.$nextTick()
+      expect(at(w)).toEqual({ top: '78px', left: '40px' })
+
+      box = { top: 90, left: 50 }
+      window.dispatchEvent(new Event('resize'))
+      await w.vm.$nextTick()
+      expect(at(w)).toEqual({ top: '108px', left: '50px' })
+    })
+
+    it('stops following once it is closed', async () => {
+      draw()
+      const w = make()
+      await opened(w)
+      await w.get('button').trigger('click')
+      // Other tips of earlier tests may still be open, so only this panel's readings are counted.
+      const panel = panelOf(w)
+      const readings = () =>
+        vi.mocked(HTMLElement.prototype.getBoundingClientRect).mock.contexts.filter((c) => c === panel).length
+      const before = readings()
+      expect(before).toBeGreaterThan(0)
+      window.dispatchEvent(new Event('scroll'))
+      window.dispatchEvent(new Event('resize'))
+      expect(readings()).toBe(before)
+    })
+  })
+
+  describe('top layer', () => {
+    // jsdom has no popover support, so the two methods are stood in for.
+    const show = vi.fn()
+    const hide = vi.fn()
+    beforeEach(() => {
+      show.mockReset()
+      hide.mockReset()
+      Object.assign(HTMLElement.prototype, { showPopover: show, hidePopover: hide })
+    })
+    afterEach(() => {
+      Reflect.deleteProperty(HTMLElement.prototype, 'showPopover')
+      Reflect.deleteProperty(HTMLElement.prototype, 'hidePopover')
+    })
+
+    it('raises the panel into the top layer while open, and takes it out on closing', async () => {
+      const w = make()
+      expect(panelOf(w).getAttribute('popover')).toBe('manual')
+      await w.get('button').trigger('click')
+      await w.vm.$nextTick()
+      expect(show).toHaveBeenCalledTimes(1)
+      expect(show.mock.contexts[0]).toBe(panelOf(w))
+      await w.get('button').trigger('click')
+      expect(hide).toHaveBeenCalledTimes(1)
+      await w.get('button').trigger('click')
+      await w.vm.$nextTick()
+      expect(show).toHaveBeenCalledTimes(2)
+    })
+
+    it('leaves the panel where it is in the page, right after its button', async () => {
+      const w = make()
+      await w.get('button').trigger('click')
+      expect(w.get('button').element.nextElementSibling).toBe(panelOf(w))
     })
   })
 

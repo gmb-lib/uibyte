@@ -329,3 +329,134 @@ describe('AppShell phone bar with more destinations than it holds', () => {
     expect(lockedInMenu.some((t) => t.includes('Place 8'))).toBe(true)
   })
 })
+
+// A group pinned to the bottom of the menu, above the footer, and the dot on an entry.
+describe('AppShell pinned group', () => {
+  const main: NavItem[] = Array.from({ length: 6 }, (_, i) => ({
+    key: `k${i + 1}`,
+    label: `Place ${i + 1}`,
+    icon: 'doc' as const,
+    linkProps: { to: { name: `k${i + 1}` } },
+  }))
+  const help: NavItem[] = [
+    { key: 'guide', label: 'Guide', icon: 'doc', linkProps: { to: { name: 'guide' }, 'data-guide': '' } },
+    { key: 'news', label: 'News', icon: 'clock', linkProps: { to: { name: 'news' } }, dot: true },
+  ]
+  const groupsOf = (items: NavItem[], pinned: NavItem[] = help): NavGroup[] => [
+    { key: 'help', label: 'Help', pinned: true, items: pinned },
+    { key: 'work', label: 'Work', items },
+  ]
+  const words: ShellLabels = { ...labels, more: 'More', dot: 'unread', locked: 'not available' }
+
+  const mountPinned = (props: Record<string, unknown> = {}, slots: Record<string, string> = {}) =>
+    mount(AppShell, {
+      props: { groups: groupsOf(main.slice(0, 3)), labels: words, linkComponent: RouterLinkStub, ...props },
+      slots: { 'sidebar-footer': '<span>FOOTER</span>', ...slots },
+      attachTo: document.body,
+    })
+  const bar = (w: VueWrapper) => w.get('[data-testid="bottom-nav"]')
+  const places = (w: VueWrapper) => bar(w).findAll(':scope > *').map((e) => e.text())
+  const drawer = () => document.querySelector('[role="dialog"]') as HTMLElement | null
+  const openDrawer = async (w: VueWrapper) => {
+    await w.get('button[aria-label="Open menu"]').trigger('click')
+    await vi.waitFor(() => expect(drawer()).not.toBeNull(), { timeout: 5000 })
+    await flushPromises()
+    return drawer() as HTMLElement
+  }
+
+  afterEach(() => {
+    document.body.innerHTML = ''
+  })
+
+  it('stands below the rest of the menu and what follows it, above the footer, as a landmark of its own', () => {
+    const w = mountPinned({}, { 'sidebar-extra': '<span>EXTRA</span>' })
+    const aside = w.get('aside')
+    const group = aside.get('[data-nav-group="help"]')
+    expect(group.element.tagName).toBe('NAV')
+    expect(group.attributes('aria-label')).toBe('Help')
+    expect(group.findAll('a')).toHaveLength(2)
+    expect(aside.get('nav[aria-label="Primary"]').text()).not.toContain('Guide')
+
+    // The pinned group was given first and is still drawn last.
+    const text = aside.text()
+    expect(text.indexOf('Place 3')).toBeLessThan(text.indexOf('EXTRA'))
+    expect(text.indexOf('EXTRA')).toBeLessThan(text.indexOf('Help'))
+    expect(text.indexOf('News')).toBeLessThan(text.indexOf('FOOTER'))
+    expect(group.element.nextElementSibling?.textContent).toBe('FOOTER')
+  })
+
+  it('draws its entries by name only, the rest of the menu keeping its glyphs', () => {
+    const aside = mountPinned().get('aside')
+    expect(aside.get('[data-nav-group="help"]').findAll('svg')).toHaveLength(0)
+    expect(aside.get('nav[aria-label="Primary"]').findAll('svg')).toHaveLength(3)
+  })
+
+  it('hands every link prop to the link, so a host can mark an entry', () => {
+    expect(mountPinned().get('aside [data-nav-group="help"] a').attributes()).toHaveProperty('data-guide')
+  })
+
+  it('reports a press on a pinned entry to the host', async () => {
+    const w = mountPinned()
+    await w.get('aside [data-nav-group="help"]').findAllComponents(RouterLinkStub)[0]!.trigger('click')
+    expect(w.emitted('navigate')?.[0]).toEqual([help[0]])
+  })
+
+  it('is in the drawer too, which closes on a press there', async () => {
+    const w = mountPinned()
+    const menu = await openDrawer(w)
+    const entry = menu.querySelector<HTMLElement>('[data-nav-group="help"] [data-guide]')
+    expect(entry).not.toBeNull()
+    expect(menu.textContent!.indexOf('News')).toBeLessThan(menu.textContent!.indexOf('FOOTER'))
+
+    entry!.click()
+    await vi.waitFor(() => expect(drawer()).toBeNull(), { timeout: 5000 })
+    expect(w.emitted('navigate')?.[0]).toEqual([help[0]])
+  })
+
+  it('takes no place in the bottom bar', () => {
+    const w = mountPinned()
+    expect(places(w)).toEqual(['Place 1', 'Place 2', 'Place 3'])
+  })
+
+  it('does not call for the last place by itself', () => {
+    const w = mountPinned({ groups: groupsOf(main.slice(0, 5)) })
+    expect(places(w)).toEqual(['Place 1', 'Place 2', 'Place 3', 'Place 4', 'Place 5'])
+    expect(bar(w).find('[data-testid="bottom-more"]').exists()).toBe(false)
+  })
+
+  it('takes a place for an entry marked for the bar, after the entries above it', () => {
+    const marked = [help[0]!, { ...help[1]!, bar: true }]
+    expect(places(mountPinned({ groups: groupsOf(main.slice(0, 2), marked) }))).toEqual(['Place 1', 'Place 2', 'Newsunread'])
+
+    const many = main.map((i) => (['k1', 'k2'].includes(i.key) ? { ...i, bar: true } : i))
+    expect(places(mountPinned({ groups: groupsOf(many, marked) }))).toEqual(['Place 1', 'Place 2', 'Newsunread', 'More'])
+  })
+
+  it('has the last place stand for a pinned page the bar does not hold', () => {
+    const w = mountPinned({ groups: groupsOf(main), currentKey: 'guide' })
+    expect(places(w)).toEqual(['Place 1', 'Place 2', 'Place 3', 'Place 4', 'More'])
+    expect(bar(w).get('[data-testid="bottom-more"]').attributes('aria-current')).toBe('page')
+  })
+
+  it('marks an entry that has a dot, with words a reader hears, and no other', () => {
+    const aside = mountPinned().get('aside')
+    const [guide, news] = aside.get('[data-nav-group="help"]').findAll('a')
+    expect(news!.find('[data-nav-dot]').attributes('aria-hidden')).toBe('true')
+    expect(news!.get('.sr-only').text()).toBe('unread')
+    expect(guide!.find('[data-nav-dot]').exists()).toBe(false)
+    expect(guide!.text()).toBe('Guide')
+    expect(aside.findAll('[data-nav-dot]')).toHaveLength(1)
+  })
+
+  it('draws the dot in the drawer, and on an entry of the menu above and of the bar', async () => {
+    const dotted = main.slice(0, 3).map((i) => (i.key === 'k2' ? { ...i, dot: true } : i))
+    const w = mountPinned({ groups: groupsOf(dotted) })
+    for (const where of [w.get('nav[aria-label="Primary"]'), bar(w)]) {
+      const entry = where.findAll('a')[1]!
+      expect(entry.find('[data-nav-dot]').exists()).toBe(true)
+      expect(entry.get('.sr-only').text()).toBe('unread')
+    }
+    const menu = await openDrawer(w)
+    expect(menu.querySelectorAll('[data-nav-dot]')).toHaveLength(2)
+  })
+})
