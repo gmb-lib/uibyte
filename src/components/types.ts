@@ -92,6 +92,12 @@ export interface NavItem {
    * availability note. Already translated.
    */
   tag?: string
+  /**
+   * Kept in the phone's bottom bar when the bar cannot hold every destination
+   * (see `ShellLabels.more`). At most four count, in menu order; with none
+   * marked, the bar keeps the first four.
+   */
+  bar?: boolean
 }
 
 /** A labelled group of navigation destinations. */
@@ -150,6 +156,12 @@ export interface ShellLabels {
    * (e.g. "not available"). Optional but recommended when any item is locked.
    */
   locked?: string
+  /**
+   * The words of the bottom bar's last place when there are more than five
+   * destinations: the bar keeps four and this place opens the menu with every
+   * one. Without it the bar draws every destination, however many.
+   */
+  more?: string
 }
 
 /**
@@ -220,6 +232,22 @@ export interface BackLink {
   /** The name of where it leads, already translated. The arrow is drawn, not written. */
   label: string
   linkProps?: Record<string, unknown>
+}
+
+/**
+ * One thing a suggesting field proposes under the typed text.
+ *
+ * The host gives the list already filtered and in the order to show; the field never filters
+ * or sorts it. The id is what the host is told when it is taken; a person sees the label and
+ * the hint. Already translated.
+ */
+export interface SuggestMatch {
+  /** Stable identity, and what the host is told when this is taken. */
+  id: string
+  /** The name drawn for it. */
+  label: string
+  /** A quiet line under the name, in muted text. */
+  hint?: string
 }
 
 /**

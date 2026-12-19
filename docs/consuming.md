@@ -132,6 +132,44 @@ access level.
 { key: 'catalogue', label: t('nav.catalogue'), icon: 'shield', locked: true, tag: t('nav.adminTag') }
 ```
 
+**The bottom bar holds five places.** With more than five destinations its
+labels crowd, so give `labels.more` the words of a last place (e.g. "More"):
+the bar then keeps four destinations and the fifth place opens the menu, which
+lists every one in its groups. Mark the four with `bar: true` (at most four
+count, in menu order; with none marked it keeps the first four). Pass the
+shell `currentKey`, the key of the destination for the page shown, and the
+last place is marked current when that page is one the bar does not hold. The
+place is a button that announces it opens the menu. Without `labels.more`, or
+with five destinations or fewer, the bar draws every destination as before.
+
+```ts
+{ key: 'estimates', label: t('nav.estimates'), icon: 'doc', bar: true, linkProps: { to: { name: 'estimates' } } }
+```
+
+```vue
+<AppShell :groups="groups" :labels="labels" :current-key="String(route.name)" :link-component="RouterLink" />
+```
+
+**The bottom bar's height is a property, for pages that keep a bar in view.**
+Below the `lg` breakpoint the shell fixes the tab bar to the bottom of the window,
+and the page always ends clear of it, at every width below `lg` and not only on a
+phone: its bottom padding is the bar's height plus 36px, so it follows the safe
+area where there is one. The shell publishes the bar's full height, including the safe area under
+it, as the custom property `--shell-bottom-bar` on its root, and sets it to `0px`
+from `lg` up, where there is no bar. The bar is drawn at exactly that height, so
+the property and the bar cannot disagree. A bar of your own that stays in view at
+the bottom of a page (a row of save buttons, say) sits above the tab bar with:
+
+```css
+.page-actions {
+  position: sticky;
+  bottom: var(--shell-bottom-bar, 0px);
+}
+```
+
+The `0px` fallback makes the same rule safe in a host that is on an older release
+of the package, or outside the shell: there is no tab bar to clear.
+
 **Anything specific to your product is a slot.** The brand mark, the sidebar
 footer and the top-bar actions are yours. `sidebar-extra` renders between the
 navigation and the footer for content that belongs above the signed-in block —
@@ -533,6 +571,37 @@ the box is described by it, so a reader hears it too.
   :no-match="t('kinds.noMatch')"
   :footer="t('kinds.count', { n: kinds.length })"
 />
+```
+
+**A name typed freely, with entries proposed as it is typed, is `SuggestField`.** Where `FindField`
+never keeps typed text (it holds a choice), `SuggestField`'s value is the typed text: `v-model` is exactly
+what was typed, every keystroke, and nothing replaces it unless you decide so. Give it `matches` — each a
+`SuggestMatch` with an `id`, a `label` and an optional `hint` — already filtered and in the order to show; it
+filters and sorts nothing. While the box has focus, holds text and `matches` is not empty, they open under the
+box in the page's own flow (what is below moves down), each label with its hint under it. Taking one — a press,
+or Enter on the highlighted one — emits `take` with the match and closes the list; the text is left as it was,
+and what the row becomes is yours. The arrow keys move a highlight (none at first); Enter with none highlighted
+does nothing to the list, so the form's own Enter still works; Escape closes the list and keeps text and focus;
+Tab leaves without taking. A `footer` slot is one quiet line under the list. It is a combobox with a listbox, and
+is named like `TextField`: `label` drawn above, or `aria-label` through `ariaLabel` when you draw your own.
+`error` and `invalid` work as on `TextField`.
+
+`fixed` draws a string shaded at the start of the box, wrapping when the box is narrow, so the two read as one
+box; it is not editable and not part of `v-model`, and while it is set nothing is proposed. Backspace with the
+caret at the very start of the box (or in an empty one), or a press on the fixed part, emits `release-fixed`
+with that text and changes nothing itself; you decide what it means (turning the row into one typed text, say).
+
+```vue
+<SuggestField
+  v-model="row.name"
+  :matches="found.map((c) => ({ id: c.id, label: c.name, hint: c.detail }))"
+  :fixed="row.fromList ? row.listName : undefined"
+  :label="t('row.name')"
+  @take="(m) => fillRow(row, m.id)"
+  @release-fixed="(text) => makeFree(row, text)"
+>
+  <template #footer>{{ t('row.typeOn') }}</template>
+</SuggestField>
 ```
 
 **An identity code is typed with its country beside it.** `IdentityCodeField` draws the
@@ -1129,6 +1198,36 @@ pick, so the same file can be chosen again. Where the act deserves a zone of its
 <FilePick :label="t('cert.addFile')" accept=".pdf,image/*" @files="(f) => attach(f[0])" />
 <FilePick :label="t('comment.attach')" look="button" icon="doc" multiple @files="(f) => hold(f)" />
 ```
+
+**A setting that needs a few sentences is `InfoTip`.** A small round "i" button to put beside a
+label; its default slot is the description, shown in a dark floating panel under the button. `label`
+is required: the button's accessible name, already translated (*About this setting*). It opens when
+the pointer is over it, when it takes keyboard focus and when it is pressed (the only way on a touch
+screen). Opened by the pointer, it closes when the pointer leaves (after a short delay, so the pointer
+can move into the panel and the text can be selected). Opened by a press, it stays open when the pointer
+leaves. Either way it closes when the button loses focus, on Escape (focus stays on the button), on a
+second press and on a press outside it. The pressable button is 24 x 24 px around an 18 px drawn circle.
+
+It is a disclosure rather than a tooltip, because the text is long enough to read slowly and opens on
+a press: the button carries `aria-expanded` and `aria-controls`, and the panel stays in the page,
+hidden while closed. The panel is at most 440 px wide and never wider than the window less a margin,
+and slides sideways to stay inside the window near either edge. It opens under the button; when
+that would run its bottom past the window's bottom edge (less a margin) and there is more room above the
+button than below, it opens above instead, with the same small gap, so a button near the foot of the
+window, over a fixed bottom bar, still shows all of the text.
+
+```vue
+<div class="flex items-center gap-2">
+  <label class="flex items-center gap-2">
+    <input type="checkbox" v-model="form.summaryLine" />
+    {{ t('details.summaryLine') }}
+  </label>
+  <InfoTip :label="t('details.summaryLineAbout')">{{ t('details.summaryLineText') }}</InfoTip>
+</div>
+```
+
+Put the `InfoTip` beside a `<label>`, not inside it: a press on the "i" inside a label would also
+press the control the label wraps.
 
 ## Repointing the palette
 

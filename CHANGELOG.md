@@ -7,6 +7,67 @@ on it.
 This package ships **source**, compiled by the host, so every entry below is a change to what your
 build compiles. Nothing here deploys and nothing holds state.
 
+## v0.24.1
+
+Fixes the shell's phone and tablet tab bar covering the end of a page. From the `sm` breakpoint (640px) up to `lg`
+(1024px) the page kept only 32px below its content, while the fixed tab bar is about 60px high plus the device's safe
+area, so the bar hid the last ~28px of every page: a button at the very end of a page was partly under the bar, and a
+press on its lower part landed on a tab. The page's bottom padding is now the tab bar's height plus 36px at every width under `lg`
+(96px where the device has no safe area, exactly what a phone had before; the safe area is added where there is one);
+the `lg` values and the top spacing are unchanged.
+
+New: the shell publishes the tab bar's height as the CSS custom property `--shell-bottom-bar`, set on the shell's root.
+Under `lg` it is the bar's full height including the safe area below it; from `lg` up it is `0px`. The bar is now drawn
+at exactly that height (its label line height is fixed to the 15px it already had by default), so the property and the
+bar cannot drift. A page keeps a bar of its own in view above the tab bar with `bottom: var(--shell-bottom-bar, 0px)`
+on a `position: sticky` (or `fixed`) element; the fallback makes the same rule safe in a host still on an older
+release. Before this, a sticky bottom bar sat behind the tab bar at every width under `lg`. Nothing else changes: no
+prop, slot or label is added or removed.
+
+## v0.24.0
+
+The shell's phone bar holds at most five places. With more than five destinations their labels crowded and ran into
+each other; now, when you give `ShellLabels.more` (the words of the last place, e.g. "More"), the bar keeps four
+destinations and a fifth place that opens the menu, which lists every destination in its groups, locked ones shown
+locked. `NavItem.bar` marks the four kept (at most four count, in menu order; with none marked, the first four).
+`AppShell`'s new `currentKey` prop, the key of the destination for the page shown, marks the last place current
+(`aria-current="page"`, drawn as the current tab) when that page is one the bar does not hold; the shell owns no
+router, so without it the place is never marked. The place is a button (`aria-haspopup="dialog"`, `aria-expanded`)
+with the menu button's three-line glyph and the bar's focus ring. Additive: without `labels.more`, or with five
+destinations or fewer, the bar draws every destination as before, so nothing changes until you opt in.
+
+## v0.23.0
+
+New part: `SuggestField`, a text box whose typed text is its value and which proposes matches you give it. `v-model`
+is exactly what is typed, letter by letter; a match never replaces it. `matches` (`SuggestMatch`: `id`, `label`,
+optional `hint`, exported as a type) is your list, already filtered and ordered; the field filters and sorts nothing. While
+the box has focus, holds text and `matches` is not empty, the matches open under it in the page's own flow (nothing
+floats), each with its hint under it in muted text, and an optional `footer` slot says one line under them. Pressing a
+match, or Enter on the highlighted one, emits `take` with it and closes the list; the text is left for you to change.
+Keyboard: the arrow keys move a highlight (none at first), Enter with none highlighted does nothing to the list and does
+not block the form, Escape closes the list and keeps text and focus, Tab leaves without taking, and blur closes it. It is a
+combobox with a listbox (`role="combobox"`, `aria-expanded`, `aria-controls`, `aria-autocomplete="list"`,
+`aria-activedescendant`). It is named as `TextField` is: `label` drawn above, or `ariaLabel` when you draw your own. It
+takes `error` and `invalid` as `TextField` does.
+
+An optional `fixed` string is drawn shaded at the start of the box, wrapping when the box is narrow; it is not editable and
+not part of `v-model`. Backspace with the caret at the very start of the box, or a press on the fixed part, emits
+`release-fixed` with that text and changes nothing itself. The input is never narrower than 8rem: when the fixed
+text and that width do not fit on one line, the input moves to its own line under the fixed part, inside the same box. While `fixed` is set no matches are shown. Additive: nothing
+changes for an application that does not use it.
+
+## v0.22.0
+
+New part: `InfoTip`, a small round "i" button for a label whose meaning needs a few sentences, with the
+description (its default slot) in a dark floating panel under the button. `label` is required and is the
+button's accessible name. It opens on pointer hover, on keyboard focus and on a press. Opened by the pointer it closes when the pointer leaves
+(after a short delay, so the text can be selected); opened by a press it stays open when the pointer leaves.
+Either way it closes on blur, on Escape (focus stays on the button), on a second press and on a press outside.
+The pressable button is 24 x 24 px around an 18 px drawn circle. It is a disclosure (`aria-expanded`,
+`aria-controls`), at most 440 px wide, and stays inside the window near its edges: it slides sideways, and opens
+above the button instead of under it when it would run past the window's bottom and there is more room above. Additive: nothing changes for an application that does
+not use it.
+
 ## v0.21.0
 
 `ActLine` takes a third outcome, `notice`, for something that happened to the person that is neither an act they

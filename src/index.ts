@@ -65,6 +65,7 @@ export { default as BrandMark } from './components/BrandMark.vue'
 export { default as PageHeader } from './components/PageHeader.vue'
 export { default as StateBlock } from './components/StateBlock.vue'
 export { default as FindField } from './components/FindField.vue'
+export { default as SuggestField } from './components/SuggestField.vue'
 export { default as IdentityCodeField } from './components/IdentityCodeField.vue'
 export { default as SegmentedChoice } from './components/SegmentedChoice.vue'
 export { default as ActLine } from './components/ActLine.vue'
@@ -78,6 +79,7 @@ export { default as Menu } from './components/Menu.vue'
 export { default as LanguageMenu } from './components/LanguageMenu.vue'
 export { default as SplitDetail } from './components/SplitDetail.vue'
 export { default as FoldMore } from './components/FoldMore.vue'
+export { default as InfoTip } from './components/InfoTip.vue'
 export { default as TextField } from './components/TextField.vue'
 export { default as SelectField } from './components/SelectField.vue'
 export { default as FilePick } from './components/FilePick.vue'
@@ -118,5 +120,6 @@ export type {
   ShellLabels,
   StepAction,
   StepItem,
+  SuggestMatch,
   TabItem,
 } from './components/types'

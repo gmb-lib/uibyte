@@ -27,6 +27,12 @@ const props = withDefaults(
     linkComponent?: LinkComponent
     /** Class the link component applies to the active item. */
     activeClass?: string
+    /**
+     * The key of the destination for the page shown. The shell owns no router;
+     * it uses this only to mark the bottom bar's last place as current when
+     * that page is one the bar does not hold.
+     */
+    currentKey?: string
   }>(),
   { items: () => [], linkComponent: 'a', activeClass: 'bg-white/[0.07] !text-white' },
 )
@@ -40,6 +46,26 @@ const link = computed(() => toRaw(props.linkComponent))
 // destination in order, locked ones included — locked is never hidden.
 const flatItems = computed<NavItem[]>(() =>
   props.groups?.length ? props.groups.flatMap((group) => group.items) : props.items,
+)
+
+// A phone's bar holds five places. With more destinations, and words for the
+// last place, it keeps four (the marked ones, else the first) and the last
+// place opens the menu, where every destination is.
+const BAR_PLACES = 5
+const barItems = computed<NavItem[]>(() => {
+  const all = flatItems.value
+  if (!props.labels.more || all.length <= BAR_PLACES) return all
+  const marked = all.filter((item) => item.bar)
+
+  return (marked.length > 0 ? marked : all).slice(0, BAR_PLACES - 1)
+})
+const barHasMore = computed(() => barItems.value.length < flatItems.value.length)
+const moreIsCurrent = computed(
+  () =>
+    barHasMore.value &&
+    !!props.currentKey &&
+    flatItems.value.some((item) => item.key === props.currentKey) &&
+    !barItems.value.some((item) => item.key === props.currentKey),
 )
 
 const drawerOpen = ref(false)
@@ -58,7 +84,14 @@ function onNavigate(item: NavItem): void {
 </script>
 
 <template>
-  <div class="flex min-h-screen bg-paper">
+  <div
+    class="flex min-h-screen bg-paper [--shell-bottom-bar:calc(60px_+_env(safe-area-inset-bottom,0px))] lg:[--shell-bottom-bar:0px]"
+  >
+    <!-- `--shell-bottom-bar` is the height of what the shell fixes to the bottom
+         of the window: the tab bar (60px) and the safe area under it below `lg`,
+         nothing from `lg` up. The tab bar takes its height from this same value,
+         so the two cannot drift; pages read it to keep their own bars above the
+         tab bar. -->
     <!-- Bypass block: a keyboard or assistive-technology user jumps straight to
          the page content instead of walking the whole navigation. -->
     <a
@@ -118,7 +151,7 @@ function onNavigate(item: NavItem): void {
       <main
         id="main"
         tabindex="-1"
-        class="flex-1 px-4 py-6 pb-24 focus:outline-none sm:px-8 sm:py-8 lg:px-9 lg:pb-[60px] lg:pt-[34px]"
+        class="flex-1 px-4 pt-6 pb-[calc(var(--shell-bottom-bar)_+_36px)] focus:outline-none sm:px-8 sm:pt-8 sm:pb-[calc(var(--shell-bottom-bar)_+_36px)] lg:px-9 lg:pt-[34px] lg:pb-[60px]"
       >
         <slot />
       </main>
@@ -126,14 +159,14 @@ function onNavigate(item: NavItem): void {
 
     <nav
       data-testid="bottom-nav"
-      class="fixed inset-x-0 bottom-0 z-30 flex border-t border-console-line bg-console pb-[env(safe-area-inset-bottom)] lg:hidden"
+      class="fixed inset-x-0 bottom-0 z-30 flex h-[var(--shell-bottom-bar)] border-t border-console-line bg-console pb-[env(safe-area-inset-bottom)] lg:hidden"
       :aria-label="labels.primaryNav"
     >
-      <template v-for="item in flatItems" :key="item.key">
+      <template v-for="item in barItems" :key="item.key">
         <a
           v-if="item.locked"
           aria-disabled="true"
-          class="flex flex-1 cursor-not-allowed flex-col items-center gap-1 py-2.5 text-[10px] font-medium text-console-muted opacity-55"
+          class="flex flex-1 cursor-not-allowed flex-col items-center gap-1 py-2.5 text-[10px] leading-[15px] font-medium text-console-muted opacity-55"
         >
           <NavIcon :name="item.icon" :size="20" />
           {{ item.label }}
@@ -143,7 +176,7 @@ function onNavigate(item: NavItem): void {
           :is="link"
           v-else
           v-bind="item.linkProps"
-          class="flex flex-1 flex-col items-center gap-1 py-2.5 text-[10px] font-medium text-console-muted focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-console-focus"
+          class="flex flex-1 flex-col items-center gap-1 py-2.5 text-[10px] leading-[15px] font-medium text-console-muted focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-console-focus"
           active-class="!text-white"
           @click="emit('navigate', item)"
         >
@@ -151,6 +184,22 @@ function onNavigate(item: NavItem): void {
           {{ item.label }}
         </component>
       </template>
+      <button
+        v-if="barHasMore"
+        type="button"
+        data-testid="bottom-more"
+        aria-haspopup="dialog"
+        :aria-expanded="drawerOpen ? 'true' : 'false'"
+        :aria-current="moreIsCurrent ? 'page' : undefined"
+        class="flex flex-1 flex-col items-center gap-1 py-2.5 text-[10px] leading-[15px] font-medium text-console-muted focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-console-focus"
+        :class="moreIsCurrent ? '!text-white' : ''"
+        @click="openDrawer"
+      >
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+          <path d="M4 6h16M4 12h16M4 18h16" stroke-linecap="round" />
+        </svg>
+        {{ labels.more }}
+      </button>
     </nav>
 
     <MobileDrawer
