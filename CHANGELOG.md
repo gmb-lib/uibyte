@@ -10,7 +10,9 @@ build compiles. Nothing here deploys and nothing holds state.
 ## v0.25.0
 
 Moves every package to its current release, and develops the kit on Node 26. No component, prop, slot, token or
-stylesheet changes.
+stylesheet is removed or renamed.
+
+**New: `NavItem.barLabel`**, a shorter name an entry shows in the phone bar. The menu keeps `label`.
 
 **`tailwind-merge` 2 → 3**, the line made for Tailwind 4, which the kit already uses. The kit's own classes draw as
 before: where its class strings put `outline` beside `outline-2`, the merged result now drops the first, and Tailwind 4

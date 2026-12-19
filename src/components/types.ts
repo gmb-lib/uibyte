@@ -98,6 +98,11 @@ export interface NavItem {
    * marked, the bar keeps the first four.
    */
   bar?: boolean
+  /**
+   * A shorter name for the phone's bottom bar, where a place is narrow and a long label is cut. The menu keeps
+   * `label`. Absent, the bar shows `label`.
+   */
+  barLabel?: string
 }
 
 /** A labelled group of navigation destinations. */

@@ -169,7 +169,7 @@ function onNavigate(item: NavItem): void {
           class="flex min-w-0 flex-1 cursor-not-allowed flex-col items-center gap-1 py-2.5 text-[10px] leading-[15px] font-medium text-console-muted opacity-55"
         >
           <NavIcon :name="item.icon" :size="20" class="shrink-0" />
-          <span class="w-full truncate px-0.5 text-center">{{ item.label }}</span>
+          <span class="w-full truncate px-0.5 text-center">{{ item.barLabel ?? item.label }}</span>
           <span v-if="labels.locked" class="sr-only">{{ labels.locked }}</span>
         </a>
         <component
@@ -181,7 +181,7 @@ function onNavigate(item: NavItem): void {
           @click="emit('navigate', item)"
         >
           <NavIcon :name="item.icon" :size="20" class="shrink-0" />
-          <span class="w-full truncate px-0.5 text-center">{{ item.label }}</span>
+          <span class="w-full truncate px-0.5 text-center">{{ item.barLabel ?? item.label }}</span>
         </component>
       </template>
       <button

@@ -152,6 +152,14 @@ describe('AppShell bottom room', () => {
       expect(label.text()).toBe(items[index]!.label)
     }
   })
+
+  it('shows an item’s short name in the bar and its full name in the menu', () => {
+    const w = mount(AppShell, {
+      props: { items: [{ ...items[0]!, label: 'Home and everything in it', barLabel: 'Home' }], labels, linkComponent: RouterLinkStub },
+    })
+    expect(w.get('[data-testid="bottom-nav"] span.truncate').text()).toBe('Home')
+    expect(w.text()).toContain('Home and everything in it')
+  })
 })
 
 describe('AppShell grouped navigation', () => {
