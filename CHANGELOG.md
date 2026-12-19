@@ -7,6 +7,22 @@ on it.
 This package ships **source**, compiled by the host, so every entry below is a change to what your
 build compiles. Nothing here deploys and nothing holds state.
 
+## v0.25.0
+
+Moves every package to its current release, and develops the kit on Node 26. No component, prop, slot, token or
+stylesheet changes.
+
+**`tailwind-merge` 2 → 3**, the line made for Tailwind 4, which the kit already uses. The kit's own classes draw as
+before: where its class strings put `outline` beside `outline-2`, the merged result now drops the first, and Tailwind 4
+gives both the same outline style, with the 2px width winning as it did. If your application passes classes into kit
+components, they merge by Tailwind 4's rules from this release: `outline` is a width, so `outline` followed by
+`outline-none` now keeps both, where it used to leave `outline-none` alone.
+
+**`reka-ui`** is now required at 2.12.0 or newer.
+
+For contributors: the repository runs on Node 26 (`.nvmrc`) with Vite 8, Vitest 5, TypeScript 6 and vue-tsc 3.
+TypeScript 7 is not taken: `vue-tsc` does not run on it. The `engines` range for applications is unchanged.
+
 ## v0.24.1
 
 Fixes the shell's phone and tablet tab bar covering the end of a page. From the `sm` breakpoint (640px) up to `lg`
