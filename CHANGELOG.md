@@ -20,6 +20,10 @@ components, they merge by Tailwind 4's rules from this release: `outline` is a w
 
 **`reka-ui`** is now required at 2.12.0 or newer.
 
+**A label too long for its place in the phone bar no longer squeezes the icon.** Since 0.24.1 the bar has one fixed
+height, so a label wrapping to two lines shrank its icon to a dot. A label now stays on one line and is cut with “…”,
+and the icon keeps its size. An application with more destinations than fit should give `ShellLabels.more`.
+
 For contributors: the repository runs on Node 26 (`.nvmrc`) with Vite 8, Vitest 5, TypeScript 6 and vue-tsc 3.
 TypeScript 7 is not taken: `vue-tsc` does not run on it. The `engines` range for applications is unchanged.
 

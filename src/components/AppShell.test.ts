@@ -140,6 +140,18 @@ describe('AppShell bottom room', () => {
     expect(bar).toContain('pb-[env(safe-area-inset-bottom)]')
     expect(bar).toContain('lg:hidden')
   })
+
+  // The bar has one fixed height: a label on two lines would take the icon's room and squeeze it to a dot.
+  it('keeps every label on one line and no icon able to shrink', () => {
+    const places = mountShell().get('[data-testid="bottom-nav"]').findAll('a')
+    expect(places).toHaveLength(items.length)
+    for (const [index, place] of places.entries()) {
+      expect(place.get('svg').classes()).toContain('shrink-0')
+      expect(place.classes()).toContain('min-w-0')
+      const label = place.get('span.truncate')
+      expect(label.text()).toBe(items[index]!.label)
+    }
+  })
 })
 
 describe('AppShell grouped navigation', () => {

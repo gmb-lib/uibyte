@@ -166,22 +166,22 @@ function onNavigate(item: NavItem): void {
         <a
           v-if="item.locked"
           aria-disabled="true"
-          class="flex flex-1 cursor-not-allowed flex-col items-center gap-1 py-2.5 text-[10px] leading-[15px] font-medium text-console-muted opacity-55"
+          class="flex min-w-0 flex-1 cursor-not-allowed flex-col items-center gap-1 py-2.5 text-[10px] leading-[15px] font-medium text-console-muted opacity-55"
         >
-          <NavIcon :name="item.icon" :size="20" />
-          {{ item.label }}
+          <NavIcon :name="item.icon" :size="20" class="shrink-0" />
+          <span class="w-full truncate px-0.5 text-center">{{ item.label }}</span>
           <span v-if="labels.locked" class="sr-only">{{ labels.locked }}</span>
         </a>
         <component
           :is="link"
           v-else
           v-bind="item.linkProps"
-          class="flex flex-1 flex-col items-center gap-1 py-2.5 text-[10px] leading-[15px] font-medium text-console-muted focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-console-focus"
+          class="flex min-w-0 flex-1 flex-col items-center gap-1 py-2.5 text-[10px] leading-[15px] font-medium text-console-muted focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-console-focus"
           active-class="!text-white"
           @click="emit('navigate', item)"
         >
-          <NavIcon :name="item.icon" :size="20" />
-          {{ item.label }}
+          <NavIcon :name="item.icon" :size="20" class="shrink-0" />
+          <span class="w-full truncate px-0.5 text-center">{{ item.label }}</span>
         </component>
       </template>
       <button
@@ -191,14 +191,14 @@ function onNavigate(item: NavItem): void {
         aria-haspopup="dialog"
         :aria-expanded="drawerOpen ? 'true' : 'false'"
         :aria-current="moreIsCurrent ? 'page' : undefined"
-        class="flex flex-1 flex-col items-center gap-1 py-2.5 text-[10px] leading-[15px] font-medium text-console-muted focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-console-focus"
+        class="flex min-w-0 flex-1 flex-col items-center gap-1 py-2.5 text-[10px] leading-[15px] font-medium text-console-muted focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-console-focus"
         :class="moreIsCurrent ? '!text-white' : ''"
         @click="openDrawer"
       >
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+        <svg class="shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
           <path d="M4 6h16M4 12h16M4 18h16" stroke-linecap="round" />
         </svg>
-        {{ labels.more }}
+        <span class="w-full truncate px-0.5 text-center">{{ labels.more }}</span>
       </button>
     </nav>
 
