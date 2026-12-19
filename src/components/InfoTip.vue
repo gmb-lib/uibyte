@@ -9,6 +9,13 @@ import { nextTick, onBeforeUnmount, onMounted, ref, useId } from 'vue'
 // that a reader can reach by moving on from the button. The panel stays in the page, hidden
 // while closed, so the button's reference always points at something.
 //
+// The panel is drawn in the browser's top layer (a manual popover), so no ancestor that scrolls,
+// hides its overflow, is transformed or stacks above it can cut or cover it. It does not move in
+// the page to get there: it stays right after its button, inside whatever holds the two, so the
+// reading order is kept, a modal dialog counts it as its own, and a press on it is not a press
+// outside that dialog. It is placed from the button's rectangle and follows it while open. Where a
+// browser has no popover support the panel is still fixed to the window, without the top layer.
+//
 // It opens on the pointer being over it, on keyboard focus and on a press (the only way on a
 // touch screen). Opened by the pointer, it closes when the pointer leaves, after a short delay
 // so the pointer can cross into the panel and the text can be selected. Opened by a press, it
@@ -34,8 +41,11 @@ const pinned = ref(false)
 const pointerInside = ref(false)
 const root = ref<HTMLElement | null>(null)
 const panel = ref<HTMLElement | null>(null)
-const shift = ref(0)
+const left = ref(0)
+const top = ref(0)
 const above = ref(false)
+// Whether the panel is in the top layer now.
+let raised = false
 let leaveTimer: ReturnType<typeof setTimeout> | undefined
 
 function clearLeave(): void {
@@ -47,35 +57,62 @@ function show(): void {
   clearLeave()
   if (open.value) return
   open.value = true
-  place()
+  follow()
+  // Once the panel is no longer hidden: into the top layer, then placed, before anything is painted.
+  void nextTick(() => {
+    raise()
+    place()
+  })
 }
 
 function hide(): void {
   clearLeave()
+  unfollow()
+  lower()
   open.value = false
   pinned.value = false
 }
 
-// Keep the panel inside the window. It starts below the button and unshifted; once drawn so, it
-// slides left when it would run past the right edge and right when it would run past the left
-// one, and it opens above the button when its bottom would pass the window's bottom edge and
-// there is more room above the button than below it.
-function place(): void {
-  above.value = false
-  shift.value = 0
-  void nextTick(measure)
+function raise(): void {
+  const el = panel.value
+  if (!el || !open.value || raised || typeof el.showPopover !== 'function') return
+  el.showPopover()
+  raised = true
 }
 
-function measure(): void {
+function lower(): void {
+  if (!raised) return
+  panel.value?.hidePopover()
+  raised = false
+}
+
+// The panel is placed against the window, so it has to be placed again whenever the button may
+// have moved in it: a scroll of the window or of anything around the button (heard on the way
+// down, since a scroll does not bubble), and a change of the window's size.
+function follow(): void {
+  window.addEventListener('scroll', place, { capture: true, passive: true })
+  window.addEventListener('resize', place)
+}
+
+function unfollow(): void {
+  window.removeEventListener('scroll', place, { capture: true })
+  window.removeEventListener('resize', place)
+}
+
+// Below the button and lined up with its left edge; moved left or right as far as it takes to stay
+// inside the window; above the button when its bottom would pass the window's bottom edge and
+// there is more room above the button than below it.
+function place(): void {
   const el = panel.value
-  if (!el || !open.value) return
+  const anchor = root.value
+  if (!el || !anchor || !open.value) return
+  const a = anchor.getBoundingClientRect()
   const r = el.getBoundingClientRect()
   const width = document.documentElement.clientWidth || window.innerWidth
   const height = document.documentElement.clientHeight || window.innerHeight
-  if (r.right > width - EDGE) shift.value = width - EDGE - r.right
-  else if (r.left < EDGE) shift.value = EDGE - r.left
-  const b = root.value?.querySelector('button')?.getBoundingClientRect()
-  if (b && r.bottom > height - EDGE && b.top > height - b.bottom) above.value = true
+  above.value = a.bottom + r.height > height - EDGE && a.top > height - a.bottom
+  left.value = Math.max(EDGE, Math.min(a.left, width - EDGE - r.width))
+  top.value = above.value ? a.top - r.height : a.bottom
 }
 
 function onEnter(): void {
@@ -122,13 +159,12 @@ function onOutside(e: Event): void {
 onMounted(() => {
   document.addEventListener('keydown', onKeydown)
   document.addEventListener('pointerdown', onOutside)
-  window.addEventListener('resize', place)
 })
 onBeforeUnmount(() => {
   clearLeave()
+  unfollow()
   document.removeEventListener('keydown', onKeydown)
   document.removeEventListener('pointerdown', onOutside)
-  window.removeEventListener('resize', place)
 })
 
 // The pressable box is 24 x 24 px (the minimum target size); the drawn circle inside it is 18 px,
@@ -156,15 +192,18 @@ const buttonOpen = 'border-ink bg-ink text-surface'
       <span aria-hidden="true" :class="[circle, open ? buttonOpen : buttonClosed]">i</span>
     </button>
     <!-- The padding is the gap between button and panel, on whichever side it opens, so the pointer never crosses dead space. -->
+    <!-- The popover's own looks from the browser (centred, bordered, filled, clipping) are all taken off. -->
     <div
       v-show="open"
       :id="panelId"
       ref="panel"
-      :class="above ? 'absolute bottom-full left-0 z-50 pb-1.5' : 'absolute left-0 top-full z-50 pt-1.5'"
-      :style="{ transform: shift ? `translateX(${shift}px)` : undefined }"
+      popover="manual"
+      class="fixed inset-auto z-50 m-0 w-max overflow-visible border-0 bg-transparent p-0"
+      :class="above ? 'pb-1.5' : 'pt-1.5'"
+      :style="{ left: `${left}px`, top: `${top}px` }"
     >
       <div
-        class="w-max max-w-[min(440px,calc(100vw-32px))] rounded-[10px] bg-console px-3.5 py-2.5 text-left text-[13px] font-normal not-italic leading-relaxed text-console-text shadow-console"
+        class="w-max max-w-[min(440px,calc(100vw-32px))] whitespace-normal rounded-[10px] bg-console px-3.5 py-2.5 text-left text-[13px] font-normal not-italic leading-relaxed text-console-text shadow-console"
       >
         <slot />
       </div>

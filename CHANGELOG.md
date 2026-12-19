@@ -7,6 +7,50 @@ on it.
 This package ships **source**, compiled by the host, so every entry below is a change to what your
 build compiles. Nothing here deploys and nothing holds state.
 
+## v0.25.0
+
+Moves every package to its current release, and develops the kit on Node 26. No component, prop, slot, token or
+stylesheet is removed or renamed.
+
+**New: `NavItem.barLabel`**, a shorter name an entry shows in the phone bar. The menu keeps `label`.
+
+**New: a menu group pinned to the bottom, `NavGroup.pinned`.** It stands at the bottom of the side menu, above your
+`sidebar-footer`, on a wide screen and in the drawer: a small corner for help or what is new. Its entries are items like
+any other (a press closes the drawer and emits `navigate`; `linkProps`, `locked` and `tag` work), with two differences:
+they are drawn by name only, without their glyph, and they take no place in the phone bar unless marked `bar`. Each
+pinned group is a navigation landmark of its own, named by its label. Entries that are pinned and not marked `bar` do
+not by themselves bring up the bar's last place; where that place is shown, `currentKey` of a pinned entry marks it.
+If you put such links into `sidebar-footer` yourself, with your own code to close the drawer, you can now drop both.
+
+**New: an unread dot, `NavItem.dot`**, a small mark after an entry's name in the menu and at its glyph in the phone bar.
+Give its words in the new `ShellLabels.dot` (e.g. "unread"), which a reader hears after the name; without them the mark
+is for the eye only. A locked entry draws none, and the dot of an entry kept behind the bar's last place is seen when
+the menu is opened. `SidebarContent`, used on its own, takes the words as `dotLabel`.
+
+**`InfoTip`'s bubble is no longer cut by what it sits in.** Beside a figure in a table that scrolls sideways, or in any
+box that hides its overflow, the text was cut at the box's edge. The bubble is now drawn in the browser's top layer
+(`popover="manual"`), placed from the button and following it as the window or anything around it scrolls or changes
+size. It stays in the page where it was, right after its button, so reading order, `aria-controls` and use inside a
+dialog are as before. Nothing to change in your code. If your tests or styles relied on how it was positioned
+(`top-full` / `bottom-full`, a `translateX` shift), they are gone: it is `position: fixed` with `left` and `top`. The top
+layer needs Chrome 114, Firefox 125 or Safari 17; an older browser still gets a fixed panel, which a transformed
+ancestor would displace. The bubble's text now always wraps, also inside a cell that does not.
+
+**`tailwind-merge` 2 → 3**, the line made for Tailwind 4, which the kit already uses. The kit's own classes draw as
+before: where its class strings put `outline` beside `outline-2`, the merged result now drops the first, and Tailwind 4
+gives both the same outline style, with the 2px width winning as it did. If your application passes classes into kit
+components, they merge by Tailwind 4's rules from this release: `outline` is a width, so `outline` followed by
+`outline-none` now keeps both, where it used to leave `outline-none` alone.
+
+**`reka-ui`** is now required at 2.12.0 or newer.
+
+**A label too long for its place in the phone bar no longer squeezes the icon.** Since 0.24.1 the bar has one fixed
+height, so a label wrapping to two lines shrank its icon to a dot. A label now stays on one line and is cut with “…”,
+and the icon keeps its size. An application with more destinations than fit should give `ShellLabels.more`.
+
+For contributors: the repository runs on Node 26 (`.nvmrc`) with Vite 8, Vitest 5, TypeScript 6 and vue-tsc 3.
+TypeScript 7 is not taken: `vue-tsc` does not run on it. The `engines` range for applications is unchanged.
+
 ## v0.24.1
 
 Fixes the shell's phone and tablet tab bar covering the end of a page. From the `sm` breakpoint (640px) up to `lg`
