@@ -7,6 +7,18 @@ on it.
 This package ships **source**, compiled by the host, so every entry below is a change to what your
 build compiles. Nothing here deploys and nothing holds state.
 
+## v0.26.0
+
+A notification bell. Nothing is removed or renamed.
+
+**New: `NoticeBell`**, a button with the number of new things and the list it opens, for `AppShell`'s `topbar-actions`
+slot. Rows are data (`NoticeRow`, under headings, `NoticeGroup`), every word is a prop and every act an event; it reads
+and remembers nothing. The list hangs under the button, and in a window narrower than 640px covers it, modal, with the
+rest of the page inert. Wiring and an example are in `docs/consuming.md`.
+
+**New glyphs: `bell`, `question` and `reply`**, so `iconNames` holds 31 names. A host that offers the whole set in an
+`IconPicker` with a label per name needs words for the three.
+
 ## v0.25.0
 
 Moves every package to its current release, and develops the kit on Node 26. No component, prop, slot, token or

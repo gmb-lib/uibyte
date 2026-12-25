@@ -465,6 +465,51 @@ export interface DiffColumns {
   detail: string
 }
 
+/**
+ * One row of a `NoticeBell`'s list: something that happened, as the host words it.
+ *
+ * Every string is finished and translated. The row reads: the strong words, then
+ * the sentence; a second line of up to three parts, or the line said instead of
+ * them when the thing can no longer be shown; and the time.
+ */
+export interface NoticeRow {
+  /** Stable identity, and what the host is told when the row is opened. */
+  id: string
+  /** Drawn marked until the host says otherwise. */
+  unread?: boolean
+  /** A glyph from the package's set; a name it does not know draws an empty well. */
+  icon: string
+  /** The words drawn heavy at the start of the sentence — usually who. */
+  strong: string
+  /** What happened, after the strong words. */
+  sentence: string
+  /** The second line's first part, drawn in mono — a number or a code. */
+  mono?: string
+  /** The second line's main part — a name. */
+  main?: string
+  /** The second line's last part, after a middle dot — where it belongs. */
+  muted?: string
+  /**
+   * Said instead of the whole second line when the thing may no longer be shown.
+   * A row with it draws none of `mono`, `main` and `muted`, and cannot be opened.
+   */
+  gone?: string
+  /** When, already worded. */
+  time: string
+  /** `false`: the row is plain text — no button, nothing to focus. */
+  openable?: boolean
+}
+
+/** A headed group of rows in a `NoticeBell`'s list. */
+export interface NoticeGroup {
+  /** Stable identity for the group. */
+  key: string
+  /** The group's heading. Already translated. */
+  heading: string
+  /** A group with no rows is not drawn. */
+  rows: NoticeRow[]
+}
+
 /** One choice in a `SelectField`. */
 export interface SelectOption {
   /** What the host is told when it is chosen. */

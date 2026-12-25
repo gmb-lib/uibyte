@@ -27,6 +27,7 @@ export type IconName =
   | 'alert'
   | 'beaker'
   | 'beetle'
+  | 'bell'
   | 'bolt'
   | 'box'
   | 'calendar'
@@ -45,6 +46,8 @@ export type IconName =
   | 'pen'
   | 'people'
   | 'plus'
+  | 'question'
+  | 'reply'
   | 'ruler'
   | 'shield'
   | 'star'
@@ -72,6 +75,10 @@ export const iconGlyphs: Record<IconName, readonly IconPart[]> = {
   beetle: [
     { shape: 'path', d: 'M8 9.5a4 4 0 0 1 8 0v4a4 4 0 0 1-8 0z', join: true },
     { shape: 'path', d: 'M4 9h4M16 9h4M4 15h4M16 15h4M9.5 6.5 8 4.5M14.5 6.5 16 4.5', cap: true },
+  ],
+  bell: [
+    { shape: 'path', d: 'M6 16v-5a6 6 0 0 1 12 0v5l1.8 2.2H4.2L6 16z', join: true },
+    { shape: 'path', d: 'M10 21h4', cap: true },
   ],
   bolt: [{ shape: 'path', d: 'M13 2 4 14h7l-1 8 9-12h-7l1-8z', join: true }],
   box: [
@@ -151,6 +158,15 @@ export const iconGlyphs: Record<IconName, readonly IconPart[]> = {
     { shape: 'path', d: 'M16 5.2a3.5 3.5 0 0 1 0 5.6M17.5 14.4A6 6 0 0 1 21 20', cap: true },
   ],
   plus: [{ shape: 'path', d: 'M12 5v14M5 12h14', cap: true }],
+  question: [
+    { shape: 'circle', cx: 12, cy: 12, r: 9 },
+    { shape: 'path', d: 'M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.7', cap: true, join: true },
+    { shape: 'path', d: 'M12 17h.01', cap: true },
+  ],
+  reply: [
+    { shape: 'path', d: 'M10 7l-5 5 5 5', cap: true, join: true },
+    { shape: 'path', d: 'M5 12h9a5 5 0 0 1 5 5v1', cap: true, join: true },
+  ],
   ruler: [
     { shape: 'path', d: 'M3 15 15 3l6 6L9 21z', join: true },
     { shape: 'path', d: 'M7 11l2 2M10 8l2 2M13 5l2 2', cap: true },

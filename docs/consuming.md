@@ -12,7 +12,7 @@ doing together.
 **1. Pin a version.** A tag, never a floating branch.
 
 ```json
-"uibyte": "github:gmb-lib/uibyte#v0.25.0"
+"uibyte": "github:gmb-lib/uibyte#v0.26.0"
 ```
 
 **Upgrading is not just editing the tag.** Changing the version in
@@ -340,7 +340,7 @@ const sections: TabItem[] = [
 ```
 
 **A glyph is a name, and the name is data.** `Icon` draws one mark from the
-package's fixed set of 27, at the family's stroke weight and in the colour of
+package's fixed set of 31, at the family's stroke weight and in the colour of
 the text around it. `name` is a plain string on purpose: the names an
 application shows are usually chosen by somebody, stored, exported and read back
 somewhere else, so being handed a name this version does not know is a normal
@@ -362,14 +362,14 @@ announced as an image by that name.
 
 **Choosing a glyph is a set of mutually exclusive choices, so `IconPicker` is
 built as one:** a radio group that is a **single** stop in the page order, arrow
-keys moving inside it and wrapping, Home and End at the ends. Twenty-seven buttons
+keys moving inside it and wrapping, Home and End at the ends. Thirty-one buttons
 each taking their own tab stop is what a hand-drawn grid reliably produces, and
 it makes the keyboard walk the whole set to reach whatever follows it.
 
 **Which glyphs and what they are called are yours.** This package does no i18n
 and its own names are English shape words — identifiers, not words to put in
 front of somebody — so `options` carries finished, already-translated labels and
-you decide which of the 27 your people may choose from. `clearLabel` offers the
+you decide which of the 31 your people may choose from. `clearLabel` offers the
 way back to nothing; omit it and a chosen glyph can never be unchosen.
 
 ```vue
@@ -1267,6 +1267,161 @@ panel is still fixed to the window, and a transformed ancestor would displace it
 
 Put the `InfoTip` beside a `<label>`, not inside it: a press on the "i" inside a label would also
 press the control the label wraps.
+
+**What is new for a person is behind a bell: `NoticeBell`.** A button with a number, and the list it
+opens. It is one component, for the top bar (`AppShell`'s `topbar-actions` slot). It reads, counts
+and remembers nothing, and has no words of its own: you give the number, the rows and every sentence,
+and you act on what it reports.
+
+`count` is the number on the button: none is drawn at `0` or `null` (not known), and above `max` (99)
+it reads `99+`. `label` is the button's whole accessible name, so say the number in it, and word the
+cases yourself (*none new*, *more than 99 new*, and just the name when the number is not known).
+
+`groups` are headed lists of `NoticeRow`s; a group with no rows is not drawn. A row reads `strong`
+then `sentence`, then a second line of `mono`, `main` and `muted` (each optional; a middle dot goes
+before `muted`), then `time`. `icon` is a glyph name from the package's set, and `unread` marks the
+row; `unreadLabel` is read out before it. A row is a button unless `openable` is `false`. When what
+the row was about may no longer be shown, give `gone` with your sentence for that: it is drawn
+instead of the whole second line and the row cannot be opened. That is the screen only — whatever you
+must not show should not reach the browser at all.
+
+`state` says there are no rows to draw, and why: `loading` (`loadingText`), `empty` (`emptyTitle`,
+`emptyText`) or `failed` (`failedText`, and `retryLabel` to offer another try, which emits `retry`).
+It is never worked out from `groups`, so a read that failed cannot look like nothing to tell. Use
+`loading` for a first read only: during a later one keep the rows, and the list keeps its place.
+`canMarkAll` offers `markAllLabel` (emits `markAll`). Give `olderLabel` only while there are older
+rows: it emits `older`, and while `olderBusy` the button is shown unavailable and asks nothing.
+
+`v-model:open` tells you when the list opens and closes — the moment to read it, and to mark what is
+there as seen. Use `v-model:open`, or leave `open` alone; `:open` without the update listener holds
+it wherever you put it. Pressing a row closes the list, puts focus on the bell and then emits `open`
+with the row's `id`, so where it leads, and moving focus there, are yours.
+
+With room the list hangs under the button, their right edges in line (400px wide, at most 700px tall,
+scrolling within itself) and the page stays usable. In a window narrower than 640px it covers the
+window, gets a close button (`closeLabel`), says it is modal and makes the rest of the page inert.
+Opening moves focus into it; Escape, the bell, the close button and opening a row close it and return
+focus to the bell; a press outside closes it and leaves focus to the press. The panel stays right
+after its button in the page and is drawn in the browser's top layer (`popover="manual"`), so a
+translucent top bar neither holds nor clips it. The top layer needs Chrome 114, Firefox 125 or
+Safari 17; in an older browser such a bar would displace the panel.
+
+```vue
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { AppShell, NoticeBell, type NoticeGroup, type ReadState } from 'uibyte'
+
+// `t`, `api`, `items`, `labels` and `goTo` are your application's own.
+const count = ref<number | null>(null) // null: not known, so no number
+const open = ref(false)
+const rows = ref<Awaited<ReturnType<typeof api.list>>['rows']>([])
+const more = ref(false)
+const reading = ref<'first' | 'older' | null>(null)
+const failed = ref(false)
+
+const state = computed<ReadState | undefined>(() => {
+  if (reading.value === 'first') return 'loading'
+  if (failed.value) return 'failed'
+  return rows.value.length ? undefined : 'empty'
+})
+
+const groups = computed<NoticeGroup[]>(() =>
+  [true, false].map((fresh) => ({
+    key: fresh ? 'new' : 'earlier',
+    heading: fresh ? t('notices.new') : t('notices.earlier'),
+    rows: rows.value
+      .filter((r) => r.fresh === fresh)
+      .map((r) => ({
+        id: r.id,
+        unread: r.unread,
+        icon: { given: 'clipboard', asked: 'question', answered: 'reply', commented: 'chat' }[r.kind],
+        strong: r.who,
+        sentence: t(`notices.kind.${r.kind}`),
+        mono: r.number ? `#${r.number}` : undefined,
+        main: r.name,
+        muted: r.place,
+        gone: r.visible ? undefined : t('notices.gone'),
+        time: ago(r.at),
+      })),
+  })),
+)
+
+async function read(): Promise<void> {
+  reading.value = 'first'
+  failed.value = false
+  try {
+    const page = await api.list()
+    rows.value = page.rows
+    more.value = page.more
+    count.value = 0 // the list was read, so what was new has been seen
+    await api.seen()
+  } catch {
+    failed.value = true
+  } finally {
+    reading.value = null
+  }
+}
+
+async function older(): Promise<void> {
+  reading.value = 'older'
+  try {
+    const page = await api.list(rows.value.at(-1)?.id)
+    rows.value = [...rows.value, ...page.rows]
+    more.value = page.more
+  } finally {
+    reading.value = null
+  }
+}
+
+async function openRow(id: string): Promise<void> {
+  const row = rows.value.find((r) => r.id === id)
+  if (!row) return
+  row.unread = false
+  await api.read(id)
+  goTo(row)
+}
+
+async function markAll(): Promise<void> {
+  await api.readAll()
+  rows.value = rows.value.map((r) => ({ ...r, unread: false }))
+}
+</script>
+
+<template>
+  <AppShell :items="items" :labels="labels">
+    <template #topbar-actions>
+      <NoticeBell
+        v-model:open="open"
+        :count="count"
+        :label="count === null ? t('notices.title') : t('notices.bell', { n: count })"
+        :title="t('notices.title')"
+        :close-label="t('common.close')"
+        :unread-label="t('notices.unread')"
+        :groups="groups"
+        :state="state"
+        :can-mark-all="!state && rows.some((r) => r.unread)"
+        :mark-all-label="t('notices.markAll')"
+        :older-label="more ? t('notices.older') : undefined"
+        :older-busy="reading === 'older'"
+        :empty-title="t('notices.none')"
+        :empty-text="t('notices.noneWhy')"
+        :loading-text="t('common.reading')"
+        :failed-text="t('notices.failed')"
+        :retry-label="t('common.tryAgain')"
+        @update:open="(now: boolean) => now && read()"
+        @open="openRow"
+        @mark-all="markAll()"
+        @older="older()"
+        @retry="read()"
+      />
+    </template>
+    <router-view />
+  </AppShell>
+</template>
+```
+
+Asking how many are new, when to ask again, not asking while the tab is hidden, and dropping the rows
+when another person signs in are your application's: the component holds only what you give it.
 
 ## Repointing the palette
 
