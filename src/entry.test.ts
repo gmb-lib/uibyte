@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { ChoiceRows, HoldNotice, ScopeMenu } from './index'
-import type { ChoiceRow, ScopeOption } from './index'
+import { ChoiceRows, HoldNotice, NoticeBell, ScopeMenu } from './index'
+import type { ChoiceRow, NoticeGroup, NoticeRow, ScopeOption } from './index'
 
 describe('the package entry', () => {
   it('exports the list of choices, the line that names a place and the notice that cannot be closed', () => {
@@ -8,6 +8,13 @@ describe('the package entry', () => {
     expect(ChoiceRows.__name).toBe('ChoiceRows')
     expect(ScopeMenu.__name).toBe('ScopeMenu')
     expect(HoldNotice.__name).toBe('HoldNotice')
+  })
+
+  it('exports the bell and the types of its rows', () => {
+    expect(NoticeBell.__name).toBe('NoticeBell')
+    const row: NoticeRow = { id: 'a', icon: 'chat', strong: 'A', sentence: 'wrote', time: 'now' }
+    const group: NoticeGroup = { key: 'new', heading: 'New', rows: [row] }
+    expect(group.rows).toHaveLength(1)
   })
 
   // A type has no value to look at; this fails the type check, which is part of the gate, when either goes.

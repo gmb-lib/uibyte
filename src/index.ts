@@ -88,6 +88,7 @@ export { default as StepsCard } from './components/StepsCard.vue'
 export { default as ChoiceRows } from './components/ChoiceRows.vue'
 export { default as ScopeMenu } from './components/ScopeMenu.vue'
 export { default as HoldNotice } from './components/HoldNotice.vue'
+export { default as NoticeBell } from './components/NoticeBell.vue'
 export { Button, buttonVariants } from './components/ui/button'
 export type { ButtonVariants } from './components/ui/button'
 export type {
@@ -112,6 +113,8 @@ export type {
   NavGroup,
   NavIconName,
   NavItem,
+  NoticeGroup,
+  NoticeRow,
   PillLook,
   ReadState,
   ScopeOption,
