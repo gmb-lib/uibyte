@@ -38,6 +38,13 @@ const lines = files.flatMap((path) =>
 const offenders = (pattern: RegExp): string[] =>
   lines.filter((l) => pattern.test(l.text)).map((l) => `${l.where} — ${l.text.trim()}`)
 
+// The nouns of the applications built on this package, each barred in both its numbers.
+const barred = [
+  'signing', 'signature', 'signer', 'envelope', 'weld', 'estimate', 'invoice', 'tenant', 'portal',
+  'project',
+]
+const domain = new RegExp(`\\b(${barred.join('|')})s?\\b`, 'i')
+
 describe('source hygiene', () => {
   it('scans a source tree that is actually there', () => {
     // Guards the guard: a broken walk would make every check below pass silently.
@@ -49,9 +56,19 @@ describe('source hygiene', () => {
   // Word boundaries matter: `DialogPortal` is a dialog primitive, not a portal,
   // and `design` is not `sign`.
   it('names no consumer of this package and none of their vocabulary', () => {
-    const domain =
-      /\b(signing|signature|signer|envelope|weld|estimate|invoice|tenant|portal|projects?)\b/i
     expect(offenders(domain)).toEqual([])
+  })
+
+  it.each(barred)('catches %s in the singular and the plural', (noun) => {
+    for (const written of [noun, `${noun}s`, `${noun.toUpperCase()}S`]) {
+      expect(domain.test(`a list of ${written}.`), written).toBe(true)
+    }
+  })
+
+  it('leaves a longer word that only begins like a barred one', () => {
+    for (const word of ['DialogPortal', 'design', 'weldment', 'projection', 'estimated', 'tenancy']) {
+      expect(domain.test(word), word).toBe(false)
+    }
   })
 
   // The link between code and the decision behind it belongs in the commit

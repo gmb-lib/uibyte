@@ -19,7 +19,7 @@ provides the toolchain:
 ## Install
 
 ```
-npm install github:gmb-lib/uibyte#v0.26.0
+npm install github:gmb-lib/uibyte#v0.27.0
 ```
 
 Pin a tag. There is no registry release and no floating version.
@@ -77,10 +77,11 @@ them does not ship a second copy:
 @import "uibyte/fonts.css";
 ```
 
-Both are variable `woff2` files served from the package — nothing loads from a
-third-party origin, so a content-security policy needs no font exception. They
-are licensed under the SIL Open Font License 1.1, with the licence text beside
-each file. A host wanting a different typeface skips this import and repoints
+Both are variable `woff2` files served from the package, two per typeface: basic
+Latin, and the extended Latin letters, fetched when a page has one. Nothing loads
+from a third-party origin, so a content-security policy needs no font exception.
+They are licensed under the SIL Open Font License 1.1, with the licence text
+beside the files. A host wanting a different typeface skips this import and repoints
 the type roles instead.
 
 That declares four surface roles (`ink`, `paper`, `band`, `console`), six
