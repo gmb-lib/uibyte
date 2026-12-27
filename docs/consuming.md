@@ -12,7 +12,7 @@ doing together.
 **1. Pin a version.** A tag, never a floating branch.
 
 ```json
-"uibyte": "github:gmb-lib/uibyte#v0.26.0"
+"uibyte": "github:gmb-lib/uibyte#v0.27.0"
 ```
 
 **Upgrading is not just editing the tag.** Changing the version in
@@ -51,6 +51,14 @@ does not scan the package generates none of them.
 ```
 
 **4. Provide the peers**: Vue 3, Vite with `@vitejs/plugin-vue`, Tailwind 4.
+
+**The fonts.** `fonts.css` declares Hanken Grotesk and JetBrains Mono, each from two files with a
+`unicode-range`: basic Latin with its punctuation, and the extended Latin letters (Latvian,
+Lithuanian, Estonian, Polish, Romanian and the rest of U+0100 to U+017F). A browser fetches the
+second only for a page that has such a letter. The typefaces have no glyph for three rarely used
+characters of that block, so these come from a fallback font: `ſ` (U+017F) in Hanken Grotesk, and
+`Ĳ ĳ` (U+0132, U+0133) in JetBrains Mono. A host that serves its own copy of the files, or
+preloads one by name, takes all four and the ranges with them.
 
 ### When something looks wrong
 
@@ -985,6 +993,18 @@ reach its button; `about` is the way to name it.
 <Menu :label="t('row.moveTo')" :about="row.name" :items="destinations" @select="(to) => move(row, to)" />
 ```
 
+Where a row has no room for the words, give `iconOnly`: the button is a small square, the
+size of the kit's other icon buttons, drawing three dots, or the glyph of the package's set
+you name in `icon` (a name the set does not know draws the dots). No words are drawn:
+`label` is the button's accessible name, followed by `about` when you give it, and `label`
+alone is what hovering shows (the browser's own hover text, which a finger or the keyboard
+does not bring up, so put such a button where its place says what it is about). `tone`,
+`side`, `align` and `heading` work as below; `block` and the `before` slot do not apply.
+
+```vue
+<Menu icon-only :label="t('row.changeGroup')" :about="row.name" :items="groups" @select="(to) => move(row, to)" />
+```
+
 Where a menu sits is yours to say, and three options say it. `side="top"` opens the
 list above the button — for a button at the foot of a column, with no room below;
 with no room above, it opens below instead. `tone="console"` draws the
@@ -1087,6 +1107,16 @@ looking usable while it is not. While it is open the page under it is hidden fro
 held still, and focus is on the button; while `open` is false none of it is in the page. It is
 drawn above every other layer the kit draws, an open drawer or list included, and a long
 translated button label wraps inside the panel. The panel carries `data-hold`.
+
+**What it blocks, and what it does not.** It blocks the page as it stands when it opens: the
+pointer cannot reach it, Tab stays on the notice and a reader does not see it. It does not
+make your application `inert`, so it does not stop what you draw above it yourself (a layer
+with `pointer-events` of its own, such as a toast library's), what you add to the page or open
+after it, or a shortcut such as `accesskey` or a key listener of your own. When you set `open`,
+close your own layers and open no new ones, stop your shortcuts and timers that would act for
+the person, and if you cannot, set `inert` on your application's root element yourself (the
+notice is drawn on `body`, outside it). The notice is a guard for the person, not a barrier:
+what must not happen is refused by your server.
 
 ```vue
 <HoldNotice :open="stale" :action-label="t('stale.reload')" @act="reload()">

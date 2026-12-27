@@ -11,6 +11,8 @@ import {
   DropdownMenuRoot,
   DropdownMenuTrigger,
 } from 'reka-ui'
+import Icon from './Icon.vue'
+import { isIconName } from './icons'
 import type { MenuItem } from './types'
 
 // A button that opens a short list of choices.
@@ -52,6 +54,12 @@ import type { MenuItem } from './types'
 // column's width, so a long choice wraps inside it rather than running past the
 // edge of the menu it sits in.
 //
+// Where a row has no room for the words, `iconOnly` draws a small square button
+// instead, the size of the kit's other icon buttons: three dots, or the glyph of
+// the set named by `icon`. Its words are then its name and what hovering it
+// shows. A name the set does not know draws the dots, so the button is never
+// empty. `block` and the `before` slot do not apply to it.
+//
 // The words on the button, the choices and their order are the host's.
 const props = withDefaults(
   defineProps<{
@@ -74,6 +82,10 @@ const props = withDefaults(
     block?: boolean
     /** A quiet line above the choices in the opened list, naming the group of them. Not an item. */
     heading?: string
+    /** The button draws a glyph and no words; `label` becomes its name and its hover text. */
+    iconOnly?: boolean
+    /** The glyph of an `iconOnly` button, a name from the kit's set. Left out, three dots. */
+    icon?: string
   }>(),
   {
     modelValue: undefined,
@@ -84,10 +96,17 @@ const props = withDefaults(
     tone: 'surface',
     block: false,
     heading: undefined,
+    iconOnly: false,
+    icon: undefined,
   },
 )
 
 const headingId = useId()
+const spread = computed(() => props.block && !props.iconOnly)
+const name = computed(() => {
+  if (props.about) return `${props.label} — ${props.about}`
+  return props.iconOnly ? props.label : undefined
+})
 
 const emit = defineEmits<{ select: [key: string]; 'update:modelValue': [key: string] }>()
 
@@ -119,15 +138,18 @@ const tone = computed(() => tones[props.tone])
 // Bound as a whole so a button that is not spread wide draws its words with no
 // class attribute at all, as it always has.
 const words = computed(() =>
-  props.block ? { lang: props.lang, class: 'min-w-0 flex-1 text-left' } : { lang: props.lang },
+  spread.value ? { lang: props.lang, class: 'min-w-0 flex-1 text-left' } : { lang: props.lang },
 )
-const button = computed(
-  () =>
-    `${props.block ? 'flex w-full' : 'inline-flex'} items-center gap-[7px] rounded-pill border ${tone.value.face} px-3 py-[5px] text-[12.5px] ${tone.value.words} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${tone.value.ring}`,
-)
+const button = computed(() => {
+  const ring = `focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${tone.value.ring}`
+  if (props.iconOnly) {
+    return `inline-grid h-9 w-9 shrink-0 place-items-center rounded-btn border ${tone.value.face} p-0 ${tone.value.words} ${ring}`
+  }
+  return `${spread.value ? 'flex w-full' : 'inline-flex'} items-center gap-[7px] rounded-pill border ${tone.value.face} px-3 py-[5px] text-[12.5px] ${tone.value.words} ${ring}`
+})
 const content = computed(
   () =>
-    `z-50 flex ${props.block ? 'min-w-[var(--reka-dropdown-menu-trigger-width)]' : 'min-w-[190px]'}${props.block && props.heading ? ' max-w-[var(--reka-dropdown-menu-trigger-width)]' : ''} flex-col rounded-[12px] border border-line bg-surface p-1.5 shadow-[0_14px_38px_rgba(22,24,27,0.13)]`,
+    `z-50 flex ${spread.value ? 'min-w-[var(--reka-dropdown-menu-trigger-width)]' : 'min-w-[190px]'}${spread.value && props.heading ? ' max-w-[var(--reka-dropdown-menu-trigger-width)]' : ''} flex-col rounded-[12px] border border-line bg-surface p-1.5 shadow-[0_14px_38px_rgba(22,24,27,0.13)]`,
 )
 
 const item =
@@ -139,10 +161,25 @@ const note = 'ml-auto whitespace-nowrap pl-2.5 font-mono text-[11px] font-normal
 
 <template>
   <DropdownMenuRoot>
-    <DropdownMenuTrigger :aria-label="about ? `${label} — ${about}` : undefined" :class="button">
-      <slot name="before" />
-      <span v-bind="words">{{ label }}</span>
-      <span aria-hidden="true" :class="tone.arrow">▾</span>
+    <DropdownMenuTrigger
+      :aria-label="name"
+      :title="iconOnly ? label : undefined"
+      :lang="iconOnly && !about ? lang : undefined"
+      :class="button"
+    >
+      <template v-if="iconOnly">
+        <Icon v-if="icon && isIconName(icon)" :name="icon" :size="18" />
+        <svg v-else width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <circle cx="5" cy="12" r="1.8" />
+          <circle cx="12" cy="12" r="1.8" />
+          <circle cx="19" cy="12" r="1.8" />
+        </svg>
+      </template>
+      <template v-else>
+        <slot name="before" />
+        <span v-bind="words">{{ label }}</span>
+        <span aria-hidden="true" :class="tone.arrow">▾</span>
+      </template>
     </DropdownMenuTrigger>
 
     <DropdownMenuPortal>

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
+import Icon from './Icon.vue'
 import Menu from './Menu.vue'
 import LanguageMenu from './LanguageMenu.vue'
 import type { MenuItem } from './types'
@@ -136,6 +137,83 @@ describe('Menu', () => {
     it('has no name but its words when it is not told what it acts on', () => {
       const w = mount(Menu, { props: { label: 'Move to…', items } })
       expect(w.get('button').attributes('aria-label')).toBeUndefined()
+    })
+  })
+
+  describe('with an icon for its button', () => {
+    const props = { label: 'Change group', items, iconOnly: true }
+    const dots = (w: ReturnType<typeof mount>) => w.get('button').findAll('svg circle').length
+
+    it('draws three dots and no words, is named by its label and shows the label on hover', () => {
+      const button = mount(Menu, { props }).get('button')
+      expect(button.text()).toBe('')
+      expect(button.findAll('svg circle')).toHaveLength(3)
+      expect(button.get('svg').attributes('aria-hidden')).toBe('true')
+      expect(button.attributes('aria-label')).toBe('Change group')
+      expect(button.attributes('title')).toBe('Change group')
+      expect(button.attributes('aria-haspopup')).toBe('menu')
+    })
+
+    it('adds what it acts on to its name, and not to what is shown on hover', () => {
+      const button = mount(Menu, { props: { ...props, about: 'notes.txt' } }).get('button')
+      expect(button.attributes('aria-label')).toBe('Change group — notes.txt')
+      expect(button.attributes('title')).toBe('Change group')
+    })
+
+    it('draws a named glyph of the set in place of the dots, and the dots for a name it does not know', () => {
+      const named = mount(Menu, { props: { ...props, icon: 'gear' } })
+      expect(named.getComponent(Icon).props('name')).toBe('gear')
+      expect(named.get('button').findAll('svg')).toHaveLength(1)
+      expect(named.get('button').text()).toBe('')
+      expect(dots(mount(Menu, { props: { ...props, icon: 'nothing-here' } }))).toBe(3)
+    })
+
+    it('is a square button the size of the kit’s other icon buttons, with the menu’s ring and hover', () => {
+      const classes = mount(Menu, { props }).get('button').classes()
+      expect(classes).toEqual(
+        expect.arrayContaining(['h-9', 'w-9', 'rounded-btn', 'border-line', 'hover:border-ink/40', 'focus-visible:outline-focus']),
+      )
+      expect(classes).not.toContain('rounded-pill')
+      expect(mount(Menu, { props: { ...props, tone: 'console' } }).get('button').classes()).toEqual(
+        expect.arrayContaining(['bg-transparent', 'focus-visible:outline-console-focus']),
+      )
+    })
+
+    it('stays square, with a list of the usual width, when also told to span its column', async () => {
+      const w = mount(Menu, { props: { ...props, block: true }, attachTo: document.body })
+      expect(w.get('button').classes()).not.toContain('w-full')
+      await open(w)
+      expect(list().getAttribute('class')).toBe(plainList)
+    })
+
+    it('marks the words shown on hover with their language', () => {
+      expect(mount(Menu, { props: { ...props, lang: 'lv' } }).get('button').attributes('lang')).toBe('lv')
+      // With `about` the name holds the page's words too, so it is left in the page's language.
+      expect(mount(Menu, { props: { ...props, lang: 'lv', about: 'x' } }).get('button').attributes('lang')).toBeUndefined()
+    })
+
+    it('opens from the keyboard, names its list, picks, and gives focus back on Escape', async () => {
+      const w = mount(Menu, { props, attachTo: document.body })
+      await open(w)
+      const button = w.get('button').element
+      expect(listed()).toHaveLength(3)
+      expect(list().getAttribute('aria-labelledby')).toBe(button.id)
+      ;(listed()[1] as HTMLElement).click()
+      await flushPromises()
+      expect(w.emitted('select')).toEqual([['b']])
+      await open(w)
+      list().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+      await vi.waitFor(() => expect(listed()).toHaveLength(0))
+      await vi.waitFor(() => expect(document.activeElement).toBe(button))
+    })
+
+    it('is not what a menu that does not ask for it draws, glyph or not', () => {
+      const button = mount(Menu, { props: { label: 'More', items, icon: 'gear' } }).get('button')
+      expect(button.attributes('class')).toBe(plainButton)
+      expect(button.attributes('title')).toBeUndefined()
+      expect(button.attributes('lang')).toBeUndefined()
+      expect(button.find('svg').exists()).toBe(false)
+      expect(button.text()).toContain('More')
     })
   })
 

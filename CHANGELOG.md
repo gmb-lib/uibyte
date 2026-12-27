@@ -7,6 +7,26 @@ on it.
 This package ships **source**, compiled by the host, so every entry below is a change to what your
 build compiles. Nothing here deploys and nothing holds state.
 
+## v0.27.0
+
+The bundled fonts now draw the extended Latin letters, and a menu can be a small icon button.
+Nothing is removed or renamed.
+
+**The fonts draw Latvian, Lithuanian, Estonian, Polish and the other extended Latin letters.**
+Until now such a letter was drawn in a fallback font in the middle of a word. Each typeface now
+ships a second file, `*-LatinExt.woff2`, from the same release of the typeface, and `fonts.css`
+declares both with a `unicode-range`. If you import `uibyte/fonts.css` there is nothing to do. If
+you serve copies of the font files yourself, take the two new files and their declarations. Text
+with such letters changes width. Three characters stay with the fallback because the typefaces
+have no glyph for them: `ſ` in Hanken Grotesk, `Ĳ` and `ĳ` in JetBrains Mono.
+
+**New: `Menu` can be an icon button.** `iconOnly` draws a square button with three dots, or with
+the glyph named in `icon`, in place of the words; `label` is its name and its hover text. A menu
+given neither is drawn as before. Wiring is in `docs/consuming.md`.
+
+**`HoldNotice`:** `docs/consuming.md` now says what the notice does not block (layers you draw
+above it or open after it) and what to do about them. The component is unchanged.
+
 ## v0.26.0
 
 A notification bell. Nothing is removed or renamed.
