@@ -90,6 +90,45 @@ describe('FileChip', () => {
     expect(with_.get('button').attributes('aria-label')).toBe('remove')
   })
 
+  // No layout runs here, so what can be held is what asks for it: nothing clips,
+  // a word wider than its line may break, and the action has somewhere to go.
+  it('wraps the name and the facts instead of cutting them', () => {
+    const name = 'a'.repeat(80) + '.pdf'
+    const w = mount(FileChip, { props: { name, meta: ['1.8 MB', 'who', 'when'] } })
+    expect(w.html()).not.toMatch(/truncate|whitespace-nowrap|text-ellipsis|line-clamp|overflow-hidden/)
+    const text = w.get('span.min-w-0')
+    expect(text.classes()).toContain('[overflow-wrap:anywhere]')
+    expect(text.text()).toContain(name)
+    expect(text.text()).toContain('when')
+  })
+
+  it('lets the action go under the text on a narrow place, and keeps it to the right', () => {
+    const w = mount(FileChip, { props: { name: 'plan.pdf' }, slots: { action: '<button>x</button>' } })
+    expect(w.classes()).toContain('flex-wrap')
+    expect(w.get('span.min-w-0').classes()).toContain('flex-[1_1_100px]')
+    const action = w.get('button').element.parentElement
+    expect([...(action?.classList ?? [])]).toEqual(expect.arrayContaining(['ml-auto', 'shrink-0']))
+  })
+
+  // The 100px is where the action gives way, not a width a short name must have:
+  // without the cap a name narrower than that would push the action, or itself,
+  // onto a second line on any screen.
+  it('asks for no more room than a short name takes', () => {
+    const w = mount(FileChip, { props: { name: 'a.pdf' } })
+    expect(w.get('span.min-w-0').classes()).toContain('max-w-max')
+  })
+
+  it('takes a class from the host on the chip itself', () => {
+    const w = mount(FileChip, { props: { name: 'plan.pdf' }, attrs: { class: 'w-full' } })
+    expect(w.element.classList.contains('w-full')).toBe(true)
+  })
+
+  it('draws the mark and the name and nothing else when there are no facts and no action', () => {
+    const w = mount(FileChip, { props: { name: 'plan.pdf' } })
+    expect(w.element.children.length).toBe(2)
+    expect(w.get('span.min-w-0').element.children.length).toBe(1)
+  })
+
   // The badge reflects something the host has just read and never stores, so the
   // chip must hold no copy of it: the only thing that can change what it says is
   // the prop.

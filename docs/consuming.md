@@ -269,6 +269,12 @@ your locale's decision, not this package's, and it is what lets one chip serve
 a list that shows a type and a size and a list that shows a size, a person and
 a date.
 
+**Nothing in the chip is cut.** Where there is no room the name and the facts
+break over lines, inside a word if one word is wider than the line, so a row can
+be taller than its neighbours; the action goes under the text once the text would
+be left less than 100px beside it. The chip is never wider than the place you put
+it in, and you need no class of your own for any of this.
+
 The `badge` is a **string, never a state**. Whatever it reflects is something
 you have just read; the chip stores no copy of it, derives nothing from it and
 asks no one — it paints the words you pass, in a role colour proven to read on

@@ -15,9 +15,14 @@ import type { StatusRole } from '../theme/tokens'
 // host at the moment it draws, so this component stores nothing, derives
 // nothing and asks no one — it paints the words it is given, in a role colour
 // that is guaranteed to read on its own background.
+//
+// Nothing in it is cut. On a narrow place the name and the facts break over
+// lines, inside a word if one word is wider than the line, and the action goes
+// under them once the text would be left less than 100px (less than all of it,
+// for a text narrower than that, which is why its width is capped at its own).
 const props = withDefaults(
   defineProps<{
-    /** The file's name, shown as-is and truncated when there is no room. */
+    /** The file's name, shown whole: it takes more lines when there is no room. */
     name: string
     /**
      * Facts about the file, already formatted and already translated, drawn in
@@ -56,7 +61,7 @@ const badgeByRole: Record<StatusRole, string> = {
 
 <template>
   <span
-    class="inline-flex max-w-full items-center gap-2.5 rounded-btn border border-line bg-surface px-3 py-2 text-[13px]"
+    class="inline-flex max-w-full flex-wrap items-center gap-2.5 rounded-btn border border-line bg-surface px-3 py-2 text-[13px]"
   >
     <!-- The mark only repeats what the name already ends with, so it is
          decoration and is kept away from assistive technology. The radius is a
@@ -70,10 +75,10 @@ const badgeByRole: Record<StatusRole, string> = {
       }}</span>
     </span>
 
-    <span class="min-w-0">
-      <span class="block truncate font-medium text-ink">{{ name }}</span>
+    <span class="min-w-0 max-w-max flex-[1_1_100px] [overflow-wrap:anywhere]">
+      <span class="block font-medium text-ink">{{ name }}</span>
 
-      <span v-if="meta.length" class="block truncate font-mono text-[10.5px] text-muted">
+      <span v-if="meta.length" class="block font-mono text-[10.5px] text-muted">
         <template v-for="(part, i) in meta" :key="i"
           ><span v-if="i > 0" aria-hidden="true"> · </span><span>{{ part }}</span></template
         >
@@ -89,7 +94,7 @@ const badgeByRole: Record<StatusRole, string> = {
 
     <!-- Whatever the host puts here owns its own accessible name and its own
          focus ring; this package does not decide what a file can be done to. -->
-    <span v-if="$slots.action" class="shrink-0">
+    <span v-if="$slots.action" class="ml-auto shrink-0">
       <slot name="action" />
     </span>
   </span>
