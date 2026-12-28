@@ -7,6 +7,23 @@ on it.
 This package ships **source**, compiled by the host, so every entry below is a change to what your
 build compiles. Nothing here deploys and nothing holds state.
 
+## v0.28.0
+
+`FileChip` shows its name and its facts whole. No prop or slot changed.
+
+**The name and the facts wrap instead of being cut.** Where there is no room, as on a phone, they
+take more lines, breaking inside a word if one word is wider than the line, and the action goes
+under them when the text would be left less than 100px beside it. Where there is room a chip is
+drawn as before, with one exception: in a chip your layout stretches wider than its content, the
+action now sits at the right edge instead of straight after the text.
+
+What to do when you take it:
+
+- **A row can be taller.** Look at the places where a chip sits in a list or a table of a fixed
+  height, or in one line with other things.
+- **A test that selected `.truncate` inside a chip finds nothing.** Select by the text instead.
+- **Drop your own patch,** if you passed classes to the chip to make it wrap.
+
 ## v0.27.0
 
 The bundled fonts now draw the extended Latin letters, and a menu can be a small icon button.
