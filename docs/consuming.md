@@ -12,8 +12,11 @@ doing together.
 **1. Pin a version.** A tag, never a floating branch.
 
 ```json
-"uibyte": "github:gmb-lib/uibyte#v0.27.0"
+"uibyte": "github:gmb-lib/uibyte#vX.Y.Z"
 ```
+
+Put the release you take in place of `vX.Y.Z`; [the changelog](../CHANGELOG.md) names
+them.
 
 **Upgrading is not just editing the tag.** Changing the version in
 `package.json` and running `npm install` can leave the lockfile resolved to the
@@ -1525,9 +1528,10 @@ telling the package you know better, and it believes you.
 
 ## Accessibility, which is not optional here
 
-- **A status is never colour alone.** Every status renders as colour *and* an
-  icon *and* a text label. The icon is not a prop, because it is not something a
-  caller should be able to switch off.
+- **A status is never colour alone.** Every status renders as colour *and* a
+  mark *and* a text label: the role's glyph, or a dot in the `outline` look. A
+  caller cannot switch the mark off; `icon` only puts a glyph of the package's
+  set in its place.
 - **Focus is always visible.** The focus ring has its own token so you can
   repoint it without repointing a status colour that happens to match it today.
 - Two status roles share a hue on purpose and are separated by their glyph, so

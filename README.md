@@ -19,10 +19,11 @@ provides the toolchain:
 ## Install
 
 ```
-npm install github:gmb-lib/uibyte#v0.27.0
+npm install github:gmb-lib/uibyte#vX.Y.Z
 ```
 
-Pin a tag. There is no registry release and no floating version.
+Pin a tag: put the release you take in place of `vX.Y.Z` — [CHANGELOG.md](CHANGELOG.md)
+names them. There is no registry release and no floating version.
 
 Full adoption guide, including the failure modes that are easy to hit and hard
 to diagnose: [docs/consuming.md](docs/consuming.md).
